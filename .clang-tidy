@@ -32,3 +32,5 @@ CheckOptions:
   readability-identifier-naming.GlobalConstantCase: CamelCase
   readability-identifier-naming.GlobalConstantPrefix: k
   readability-identifier-naming.NamespaceCase: lower_case
+  # macOS declares open() in sys/fcntl.h; POSIX and Linux use fcntl.h, which is what the code includes.
+  misc-include-cleaner.IgnoreHeaders: 'sys/fcntl\.h'

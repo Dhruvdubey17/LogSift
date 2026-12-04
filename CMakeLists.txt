@@ -25,6 +25,7 @@ add_library(logsift_core
   src/fields.cpp
   src/vm.cpp
   src/aggregate.cpp
+  src/mapped_file.cpp
   src/scanner.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
@@ -40,6 +41,7 @@ add_executable(logsift_tests
   tests/fields_test.cpp
   tests/vm_test.cpp
   tests/aggregate_test.cpp
+  tests/mapped_file_test.cpp
   tests/scanner_test.cpp
 )
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
