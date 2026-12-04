@@ -4,7 +4,6 @@
 #include <compare>
 #include <cstddef>
 #include <optional>
-#include <stdexcept>
 #include <string_view>
 #include <system_error>
 
@@ -160,6 +159,10 @@ bool Vm::run_on_line(string_view line) {
       case OpCode::kPushLine:
         push({StackType::kText, line});
         break;
+      case OpCode::kPushTime:
+        // shortcut: no line has a time yet, so every comparison on time is false. M5 reads it.
+        push({});
+        break;
       case OpCode::kPushConst:
         push(constants_[instruction.operand_]);
         break;
@@ -180,10 +183,26 @@ bool Vm::run_on_line(string_view line) {
         push(boolean(contains(text, part)));
         break;
       }
+      case OpCode::kNot:
+        push(boolean(!pop().truth_));
+        break;
+      // A jump that's taken leaves its value on the stack as the answer to the `and` or `or`.
+      case OpCode::kJumpIfFalse:
+        if (!top().truth_) {
+          next += instruction.operand_;
+          continue;
+        }
+        pop();
+        break;
+      case OpCode::kJumpIfTrue:
+        if (top().truth_) {
+          next += instruction.operand_;
+          continue;
+        }
+        pop();
+        break;
       case OpCode::kReturn:
         return pop().truth_;
-      default:
-        throw logic_error("opcode not written yet");
     }
     ++next;
   }
@@ -193,6 +212,8 @@ void Vm::push(StackValue value) {
   stack_[top_] = value;
   ++top_;
 }
+
+const StackValue& Vm::top() const { return stack_[top_ - 1]; }
 
 StackValue Vm::pop() {
   --top_;

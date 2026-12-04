@@ -111,3 +111,37 @@ TEST_CASE("CONTAINS is a plain substring search") {
 TEST_CASE("CONTAINS on a field past the end of the line is false") {
   CHECK_FALSE(matches(R"($3 contains "")", "a b"));
 }
+
+TEST_CASE("NOT flips the comparison under it") {
+  CHECK_FALSE(matches(R"(not $1 == "a")", "a b"));
+  CHECK(matches(R"(not $1 == "a")", "b a"));
+  // The comparison on a missing field is false, so its opposite is true.
+  CHECK(matches(R"(not $3 == "a")", "a b"));
+  CHECK(matches(R"(not not $1 == "a")", "a b"));
+}
+
+TEST_CASE("JUMP_IF_FALSE makes and true only when both sides are") {
+  const string query = R"($1 == "a" and $2 == "b")";
+  CHECK(matches(query, "a b"));
+  CHECK_FALSE(matches(query, "a x"));
+  CHECK_FALSE(matches(query, "x b"));
+  CHECK_FALSE(matches(query, "x x"));
+}
+
+TEST_CASE("JUMP_IF_TRUE makes or true when either side is") {
+  const string query = R"($1 == "a" or $2 == "b")";
+  CHECK(matches(query, "a b"));
+  CHECK(matches(query, "a x"));
+  CHECK(matches(query, "x b"));
+  CHECK_FALSE(matches(query, "x x"));
+}
+
+TEST_CASE("jumps nest the way the query groups") {
+  const string query = R"($1 == "a" and ($2 == "b" or $3 == "c") and not $4 == "d")";
+  CHECK(matches(query, "a b x x"));
+  CHECK(matches(query, "a x c x"));
+  CHECK(matches(query, "a b c"));
+  CHECK_FALSE(matches(query, "a x x x"));
+  CHECK_FALSE(matches(query, "a b c d"));
+  CHECK_FALSE(matches(query, "x b c x"));
+}

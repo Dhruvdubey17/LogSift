@@ -30,6 +30,7 @@ class Vm {
  private:
   void push(StackValue value);
   StackValue pop();
+  [[nodiscard]] const StackValue& top() const;
 
   const Program& program_;
   std::vector<StackValue> constants_;  // the Program's constants, converted once
