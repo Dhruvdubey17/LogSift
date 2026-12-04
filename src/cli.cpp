@@ -128,24 +128,27 @@ optional<Program> compile_query(string_view query) {
   }
 }
 
-// Prints the file's matching lines while it's still mapped, or adds its totals to `all_files`, and
-// gives back how many lines matched. With more than one file, each line starts with its path, as
-// grep does.
+// Prints each chunk's matching lines as soon as the chunks before it are done, while their bytes
+// are still in memory, or adds the chunk's totals to `all_files`. Gives back how many lines
+// matched. With more than one file, each line starts with its path, as grep does.
 size_t search_file(const string& path, const Program& program, const Options& options,
                    optional<Aggregator>& all_files) {
   const MappedFile file(path);
-  const ScanResult result = scan(file.bytes(), program, options.threads_);
-  if (all_files.has_value() && result.aggregator_.has_value()) {
-    all_files->merge(*result.aggregator_);
-  }
   const bool name_files = options.files_.size() > 1;
-  for (const string_view line : result.matches_) {
-    if (name_files) {
-      cout << path << ':';
+  size_t matched_lines = 0;
+  scan_in_order(file.bytes(), program, options.threads_, [&](const ScanResult& chunk) {
+    matched_lines += chunk.matched_lines_;
+    if (all_files.has_value() && chunk.aggregator_.has_value()) {
+      all_files->merge(*chunk.aggregator_);
     }
-    cout << line << '\n';
-  }
-  return result.matched_lines_;
+    for (const string_view line : chunk.matches_) {
+      if (name_files) {
+        cout << path << ':';
+      }
+      cout << line << '\n';
+    }
+  });
+  return matched_lines;
 }
 
 // Searches the files in order. A file that can't be read is reported and the rest are still
