@@ -25,12 +25,14 @@ struct Comparison {
   Value right_;
 };
 
-enum class ExprKind { kComparison };
+enum class ExprKind { kComparison, kAnd, kOr };
 
 // One node of the filter's tree. Which members are set depends on kind_.
 struct Expr {
   ExprKind kind_;
-  Comparison comparison_;  // kComparison
+  Comparison comparison_;        // kComparison
+  std::unique_ptr<Expr> left_;   // kAnd, kOr
+  std::unique_ptr<Expr> right_;  // kAnd, kOr
 };
 
 struct Query {

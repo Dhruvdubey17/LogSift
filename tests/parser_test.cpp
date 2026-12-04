@@ -52,9 +52,18 @@ string_view op_name(CompareOp op) {
 
 // The tree as an S-expression: (operator operand operand).
 string dump_expr(const Expr& expr) {
-  const Comparison& comparison = expr.comparison_;
-  return "(" + string(op_name(comparison.op_)) + " " + dump_value(comparison.left_) + " " +
-         dump_value(comparison.right_) + ")";
+  switch (expr.kind_) {
+    case ExprKind::kComparison: {
+      const Comparison& comparison = expr.comparison_;
+      return "(" + string(op_name(comparison.op_)) + " " + dump_value(comparison.left_) + " " +
+             dump_value(comparison.right_) + ")";
+    }
+    case ExprKind::kAnd:
+      return "(and " + dump_expr(*expr.left_) + " " + dump_expr(*expr.right_) + ")";
+    case ExprKind::kOr:
+      return "(or " + dump_expr(*expr.left_) + " " + dump_expr(*expr.right_) + ")";
+  }
+  return "?";
 }
 
 string run_parser(const string& query) {

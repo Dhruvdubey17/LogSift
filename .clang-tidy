@@ -7,6 +7,7 @@ Checks: >
   readability-*,
   -bugprone-easily-swappable-parameters,
   -bugprone-std-exception-baseclass,
+  -misc-no-recursion,
   -misc-non-private-member-variables-in-classes,
   -modernize-use-designated-initializers,
   -modernize-use-trailing-return-type,

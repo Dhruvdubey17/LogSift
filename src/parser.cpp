@@ -13,6 +13,14 @@ using namespace std;
 
 namespace {
 
+unique_ptr<Expr> join(ExprKind kind, unique_ptr<Expr> left, unique_ptr<Expr> right) {
+  auto expr = make_unique<Expr>();
+  expr->kind_ = kind;
+  expr->left_ = std::move(left);
+  expr->right_ = std::move(right);
+  return expr;
+}
+
 // How a token is shown in an error message: as it was written, in single quotes.
 string spelling(const Token& token) {
   const string text = token.kind_ == TokenKind::kString ? quote(token.text_) : token.text_;
@@ -25,9 +33,10 @@ class Parser {
   explicit Parser(const vector<Token>& tokens) : tokens_(tokens) {}
 
   // query := filter
+  // filter := or_expr
   Query parse_query() {
     Query query;
-    query.filter_ = parse_comparison();
+    query.filter_ = parse_or();
     if (peek().kind_ != TokenKind::kEnd) {
       fail_expected("'and', 'or', '|' or the end of the query");
     }
@@ -35,6 +44,26 @@ class Parser {
   }
 
  private:
+  // or_expr := and_expr ( 'or' and_expr )*
+  unique_ptr<Expr> parse_or() {
+    unique_ptr<Expr> expr = parse_and();
+    while (accept(TokenKind::kOr)) {
+      unique_ptr<Expr> right = parse_and();
+      expr = join(ExprKind::kOr, std::move(expr), std::move(right));
+    }
+    return expr;
+  }
+
+  // and_expr := comparison ( 'and' comparison )*
+  unique_ptr<Expr> parse_and() {
+    unique_ptr<Expr> expr = parse_comparison();
+    while (accept(TokenKind::kAnd)) {
+      unique_ptr<Expr> right = parse_comparison();
+      expr = join(ExprKind::kAnd, std::move(expr), std::move(right));
+    }
+    return expr;
+  }
+
   // comparison := value ( compare_op value | 'contains' STRING )
   unique_ptr<Expr> parse_comparison() {
     Comparison comparison;
@@ -48,7 +77,10 @@ class Parser {
       comparison.op_ = parse_compare_op();
     }
     comparison.right_ = parse_value();
-    return make_unique<Expr>(Expr{ExprKind::kComparison, std::move(comparison)});
+    auto expr = make_unique<Expr>();
+    expr->kind_ = ExprKind::kComparison;
+    expr->comparison_ = std::move(comparison);
+    return expr;
   }
 
   // compare_op := '==' | '!=' | '<' | '<=' | '>' | '>='
