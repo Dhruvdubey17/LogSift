@@ -22,6 +22,7 @@ add_library(logsift_core
   src/parser.cpp
   src/compiler.cpp
   src/disassembler.cpp
+  src/fields.cpp
   src/vm.cpp
   src/scanner.cpp
 )
@@ -35,6 +36,7 @@ add_executable(logsift_tests
   tests/parser_test.cpp
   tests/compiler_test.cpp
   tests/disassembler_test.cpp
+  tests/fields_test.cpp
   tests/vm_test.cpp
   tests/scanner_test.cpp
 )

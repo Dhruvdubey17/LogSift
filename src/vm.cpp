@@ -1,13 +1,12 @@
 #include "vm.h"
 
-#include <charconv>
 #include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string_view>
-#include <system_error>
 
+#include "fields.h"
 #include "parser.h"
 #include "program.h"
 #include "timestamp.h"
@@ -16,62 +15,13 @@ using namespace std;
 
 namespace {
 
-bool is_blank(char c) { return c == ' ' || c == '\t'; }
-
-bool is_digit(char c) { return c >= '0' && c <= '9'; }
-
-void skip_digits(string_view text, size_t& pos) {
-  while (pos < text.size() && is_digit(text[pos])) {
-    ++pos;
+// A field past the end of the line is missing.
+StackValue field_value(string_view line, int number) {
+  const optional<string_view> field = find_field(line, number);
+  if (!field.has_value()) {
+    return {};
   }
-}
-
-// Text is a number when it's written the way a query writes one: an optional minus, digits, and
-// an optional fraction. from_chars on its own would also take "inf", "nan" and ".5".
-optional<double> read_number(string_view text) {
-  size_t pos = text.starts_with('-') ? 1 : 0;
-  const size_t digits_start = pos;
-  skip_digits(text, pos);
-  if (pos == digits_start) {
-    return nullopt;
-  }
-  if (pos < text.size() && text[pos] == '.') {
-    ++pos;
-    const size_t fraction_start = pos;
-    skip_digits(text, pos);
-    if (pos == fraction_start) {
-      return nullopt;
-    }
-  }
-  if (pos != text.size()) {
-    return nullopt;
-  }
-  double number = 0;
-  const from_chars_result result = from_chars(text.data(), text.data() + text.size(), number);
-  if (result.ec != errc{}) {
-    return nullopt;  // too large for a double
-  }
-  return number;
-}
-
-// Fields are the runs of characters between spaces and tabs, counted from 1.
-StackValue find_field(string_view line, int number) {
-  size_t pos = 0;
-  for (int field = 1;; ++field) {
-    while (pos < line.size() && is_blank(line[pos])) {
-      ++pos;
-    }
-    if (pos == line.size()) {
-      return {};
-    }
-    const size_t start = pos;
-    while (pos < line.size() && !is_blank(line[pos])) {
-      ++pos;
-    }
-    if (field == number) {
-      return {StackType::kText, line.substr(start, pos - start)};
-    }
-  }
+  return {StackType::kText, *field};
 }
 
 optional<double> as_number(const StackValue& value) {
@@ -184,7 +134,7 @@ bool Vm::run_on_line(string_view line) {
     const Instruction& instruction = program_.code_[next];
     switch (instruction.op_) {
       case OpCode::kPushField:
-        push(find_field(line, instruction.operand_));
+        push(field_value(line, instruction.operand_));
         break;
       case OpCode::kPushLine:
         push({StackType::kText, line});
