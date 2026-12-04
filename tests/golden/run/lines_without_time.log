@@ -1,0 +1,5 @@
+2026-12-01 10:00:00 web1 ERROR payments 512 timeout talking to db
+    at db.query(pool.js:88)
+2026-02-30 10:00:00 web1 INFO a day that doesn't exist
+12/01/2026 10:00:00 web1 INFO another date format
+2026-12-01 10:00:01 web1 INFO request ok

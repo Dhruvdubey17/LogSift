@@ -163,3 +163,23 @@ TEST_CASE("a query string compares as bytes even when it looks like a number") {
   CHECK_FALSE(matches(R"($1 == "500.0")", "500"));
   CHECK(matches(R"($1 < "9")", "10"));
 }
+
+TEST_CASE("PUSH_TIME reads the timestamp at the start of the line, in either form") {
+  CHECK(matches("time >= 2026-12-01T00:00:00", "2026-12-01T00:00:00 web1 INFO"));
+  CHECK(matches("time >= 2026-12-01T00:00:00", "2026-12-01 00:00:01 web1 INFO"));
+  CHECK_FALSE(matches("time >= 2026-12-01T00:00:00", "2026-11-30 23:59:59 web1 INFO"));
+  CHECK(matches("time == 2026-12-01 10:00:00", "2026-12-01T10:00:00.250Z web1 INFO"));
+}
+
+TEST_CASE("a line without a timestamp at its start makes every comparison on time false") {
+  for (const string_view line : {
+           "INFO no time here",
+           " 2026-12-01T00:00:00 indented",
+           "2026-02-30T00:00:00 no such day",
+           "",
+       }) {
+    INFO("line: ", line);
+    CHECK_FALSE(matches("time >= 1970-01-01T00:00:00", line));
+    CHECK_FALSE(matches("time != 2026-12-01T00:00:00", line));
+  }
+}

@@ -3,12 +3,14 @@
 #include <charconv>
 #include <compare>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string_view>
 #include <system_error>
 
 #include "parser.h"
 #include "program.h"
+#include "timestamp.h"
 
 using namespace std;
 
@@ -138,16 +140,33 @@ bool contains(const StackValue& text, const StackValue& part) {
 
 StackValue boolean(bool truth) { return {StackType::kBool, {}, 0, truth}; }
 
-StackValue convert_constant(const Constant& constant) {
-  if (constant.kind_ != ValueKind::kNumber) {
-    return {StackType::kString, constant.text_};
-  }
-  // Only a number too large for a double fails here, and it then matches nothing.
-  const optional<double> number = read_number(constant.text_);
+StackValue number_value(optional<double> number) {
   if (!number.has_value()) {
     return {};
   }
   return {StackType::kNumber, {}, *number};
+}
+
+// A time is its seconds since 1970, so it compares as a number. Missing when the text doesn't start
+// with a timestamp.
+StackValue time_value(string_view text) {
+  const optional<int64_t> seconds = utc_seconds(text);
+  if (!seconds.has_value()) {
+    return {};
+  }
+  return {StackType::kNumber, {}, static_cast<double>(*seconds)};
+}
+
+StackValue convert_constant(const Constant& constant) {
+  switch (constant.kind_) {
+    case ValueKind::kNumber:
+      // Only a number too large for a double fails here, and it then matches nothing.
+      return number_value(read_number(constant.text_));
+    case ValueKind::kTimestamp:
+      return time_value(constant.text_);
+    default:
+      return {StackType::kString, constant.text_};
+  }
 }
 
 }  // namespace
@@ -171,8 +190,7 @@ bool Vm::run_on_line(string_view line) {
         push({StackType::kText, line});
         break;
       case OpCode::kPushTime:
-        // shortcut: no line has a time yet, so every comparison on time is false. M5 reads it.
-        push({});
+        push(time_value(line));
         break;
       case OpCode::kPushConst:
         push(constants_[instruction.operand_]);

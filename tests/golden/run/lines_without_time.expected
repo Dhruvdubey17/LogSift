@@ -1,0 +1,3 @@
+    at db.query(pool.js:88)
+2026-02-30 10:00:00 web1 INFO a day that doesn't exist
+12/01/2026 10:00:00 web1 INFO another date format

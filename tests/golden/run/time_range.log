@@ -1,0 +1,6 @@
+2026-11-30 23:59:59 web1 ERROR payments 700 one second too early
+2026-12-01 00:00:00 web1 ERROR payments 512 first second of the day
+2026-12-01 12:00:00 web2 INFO search 40 not an error
+ERROR no timestamp on this line
+2026-12-01 23:59:59 web3 ERROR auth 900 last second of the day
+2026-12-02 00:00:00 web1 ERROR payments 610 first second of the next day
