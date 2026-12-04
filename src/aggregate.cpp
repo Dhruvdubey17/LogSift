@@ -24,6 +24,14 @@ void add_number(Totals& totals, double number) {
   totals.max_ = max(totals.max_, number);
 }
 
+optional<double> number_in_field(string_view line, int field) {
+  const optional<string_view> text = find_field(line, field);
+  if (!text.has_value()) {
+    return nullopt;
+  }
+  return read_number(*text);
+}
+
 // "{}" prints a double in the shortest form that reads back the same: 632, not 632.000000.
 optional<string> value_text(AggregateKind kind, const Totals& totals) {
   switch (kind) {
@@ -45,26 +53,49 @@ optional<string> value_text(AggregateKind kind, const Totals& totals) {
 
 Aggregator::Aggregator(const Aggregation& aggregation) : aggregation_(aggregation) {}
 
+// count adds a 0 for each line, so its answer is how many numbers were added.
 void Aggregator::add_line(string_view line) {
-  if (aggregation_.kind_ == AggregateKind::kCount) {
-    ++all_.count_;
-    return;
-  }
-  const optional<string_view> field = find_field(line, aggregation_.field_);
-  if (!field.has_value()) {
-    return;
-  }
-  const optional<double> number = read_number(*field);
+  const optional<double> number = aggregation_.kind_ == AggregateKind::kCount
+                                      ? 0.0
+                                      : number_in_field(line, aggregation_.field_);
   if (!number.has_value()) {
     return;
   }
-  add_number(all_, *number);
+  Totals* totals = totals_for(line);
+  if (totals == nullptr) {
+    return;
+  }
+  add_number(*totals, *number);
 }
 
 string Aggregator::result() const {
-  const optional<string> value = value_text(aggregation_.kind_, all_);
-  if (!value.has_value()) {
-    return "";
+  if (aggregation_.group_by_ == 0) {
+    const optional<string> value = value_text(aggregation_.kind_, all_);
+    return value.has_value() ? *value + "\n" : "";
   }
-  return *value + "\n";
+  string text;
+  for (const auto& [key, totals] : groups_) {
+    const optional<string> value = value_text(aggregation_.kind_, totals);
+    if (value.has_value()) {
+      text += key + " " + *value + "\n";
+    }
+  }
+  return text;
+}
+
+// Null when the line has no field to group on. A group is made the first time its key is seen,
+// so a line allocates only when it starts a new group.
+Totals* Aggregator::totals_for(string_view line) {
+  if (aggregation_.group_by_ == 0) {
+    return &all_;
+  }
+  const optional<string_view> key = find_field(line, aggregation_.group_by_);
+  if (!key.has_value()) {
+    return nullptr;
+  }
+  auto group = groups_.find(*key);
+  if (group == groups_.end()) {
+    group = groups_.emplace(string(*key), Totals{}).first;
+  }
+  return &group->second;
 }

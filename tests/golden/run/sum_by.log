@@ -1,0 +1,8 @@
+2026-12-01 10:00:00 web1 INFO payments 120 request ok
+2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db
+2026-12-01 10:00:02 web2 WARN search 340 slow query
+2026-12-01 10:00:03 web2 ERROR search 80 bad request
+2026-12-01 10:00:04 web1 ERROR auth 1500 timeout reading token
+2026-12-01 10:00:05 web3 INFO auth 15 login ok
+2026-12-01 10:00:06 web3 ERROR payments n/a upstream closed
+2026-12-01 10:00:07 web2 DEBUG search 500 cache miss

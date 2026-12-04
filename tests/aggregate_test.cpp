@@ -46,3 +46,20 @@ TEST_CASE("with no numbers, sum is 0 and min and max print nothing") {
   CHECK(aggregate({AggregateKind::kMin, 2, 0}, {"c x", "d"}).empty());
   CHECK(aggregate({AggregateKind::kMax, 2, 0}, {}).empty());
 }
+
+TEST_CASE("by gives one row per key, sorted by the key's bytes") {
+  CHECK(aggregate({AggregateKind::kCount, 0, 1}, {"b x", "a y", "b z", "c"}) == "a 1\nb 2\nc 1\n");
+  CHECK(aggregate({AggregateKind::kCount, 0, 1}, {"a", "B", "9", "10"}) == "10 1\n9 1\nB 1\na 1\n");
+}
+
+TEST_CASE("by skips lines without the field it groups on") {
+  CHECK(aggregate({AggregateKind::kCount, 0, 2}, {"x a", "", "x", "y a"}) == "a 2\n");
+  CHECK(aggregate({AggregateKind::kCount, 0, 2}, {"x"}).empty());
+}
+
+TEST_CASE("sum, min and max by a field skip lines where their own field isn't a number") {
+  const vector<string_view> lines = {"b 2", "a 1", "b 3", "a x", "c x"};
+  CHECK(aggregate({AggregateKind::kSum, 2, 1}, lines) == "a 1\nb 5\n");
+  CHECK(aggregate({AggregateKind::kMin, 2, 1}, lines) == "a 1\nb 2\n");
+  CHECK(aggregate({AggregateKind::kMax, 2, 1}, lines) == "a 1\nb 3\n");
+}
