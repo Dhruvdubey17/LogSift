@@ -120,7 +120,7 @@ More threads help on the 4 GiB log even though most of it comes from the SSD on 
 
 ### Queries compile to bytecode for a small virtual machine
 
-The parser builds a syntax tree, and the compiler turns it into a flat list of fixed-width instructions for a stack machine, plus a table of constants. `and` and `or` compile to jumps, so they short-circuit. The compiler works out the deepest the value stack can get, and the VM sizes its stack once from that, so running a line allocates nothing. Fields are views into the line, found when an instruction asks for one. `--explain` prints the bytecode, and golden tests pin down the bytecode for each query. I chose this over walking the syntax tree on every line because a flat program is easy to print, test and reason about. I haven't measured a tree-walking version against it.
+The parser builds a syntax tree, and the compiler turns it into a flat list of fixed-width instructions for a stack machine, plus a table of constants. `and` and `or` compile to jumps, so they short-circuit. The compiler works out the deepest the value stack can get, and the VM sizes its stack once from that, so running a line allocates nothing. Fields are views into the line, found when an instruction asks for one. `--explain` prints the bytecode, and golden tests pin down the bytecode for each query. I chose this over walking the syntax tree on every line because a flat program is easy to print and to pin down in tests. I haven't measured a tree-walking version against it.
 
 ### The log is memory-mapped
 
