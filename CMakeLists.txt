@@ -29,6 +29,9 @@ add_library(logsift_core
   src/scanner.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
+# The scanner's worker threads are std::threads, which run on pthreads on Linux and macOS.
+find_package(Threads REQUIRED)
+target_link_libraries(logsift_core PUBLIC Threads::Threads)
 
 add_executable(logsift_tests
   tests/doctest_main.cpp

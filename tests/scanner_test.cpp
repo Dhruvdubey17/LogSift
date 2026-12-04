@@ -18,10 +18,10 @@ using namespace std;
 
 namespace {
 
-string run_query(const string& query, const string& log) {
+string run_query(const string& query, const string& log, int threads) {
   try {
     ostringstream output;
-    write_result(output, scan(log, compile(parse(tokenize(query)))));
+    write_result(output, scan(log, compile(parse(tokenize(query))), threads));
     return output.str();
   } catch (const QueryError& error) {
     return error_line(error);
@@ -83,4 +83,27 @@ TEST_CASE("split_into_chunks keeps a line longer than a chunk whole") {
   CHECK(found);
 }
 
-TEST_CASE("run golden files") { check_golden_runs("run", run_query); }
+// Every golden log, the empty one and the one without a final newline included, must give the
+// same bytes at every thread count.
+TEST_CASE("run golden files give the same output at 1, 2, 3, 4 and 8 threads") {
+  for (const int threads : {1, 2, 3, 4, 8}) {
+    INFO("threads: ", threads);
+    check_golden_runs("run", [threads](const string& query, const string& log) {
+      return run_query(query, log, threads);
+    });
+  }
+}
+
+// Adding doubles in a different order can change the last digits, so the chunks must not depend
+// on the thread count.
+TEST_CASE("a sum of fractions comes out the same at every thread count") {
+  string log;
+  for (int i = 0; i < 1000; ++i) {
+    log += "x 0." + to_string((i % 7) + 1) + "\n";
+  }
+  const string one_thread = run_query("$1 == \"x\" | sum $2", log, 1);
+  for (const int threads : {2, 3, 4, 8}) {
+    INFO("threads: ", threads);
+    CHECK(run_query("$1 == \"x\" | sum $2", log, threads) == one_thread);
+  }
+}
