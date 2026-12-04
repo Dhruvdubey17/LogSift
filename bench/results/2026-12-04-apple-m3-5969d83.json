@@ -1,0 +1,674 @@
+{
+  "machine": {
+    "model": "Mac15,13",
+    "cpu": "Apple M3",
+    "cores": 8,
+    "performance_cores": 4,
+    "efficiency_cores": 4,
+    "memory_bytes": 8589934592,
+    "os": "macOS 26.1"
+  },
+  "build": {
+    "compiler": "Apple clang version 17.0.0 (clang-1700.6.3.2)",
+    "build_type": "Release"
+  },
+  "tools": {
+    "grep": "grep (BSD grep, GNU compatible) 2.6.0-FreeBSD",
+    "awk": "awk version 20200816",
+    "hyperfine": "hyperfine 2.0.0",
+    "logsift_threads": "the default, one per hardware thread"
+  },
+  "git": {
+    "commit": "5969d83065b5450d4c75d740a4c3b0334a75d6ed",
+    "uncommitted_changes": false
+  },
+  "warmup_runs": 2,
+  "timed_runs": 10,
+  "environment": "LC_ALL=C",
+  "comparisons": [
+    {
+      "log": "1G.log",
+      "log_bytes": 1073741804,
+      "question": "filter",
+      "same_answer": true,
+      "answer": {
+        "bytes": 17767621,
+        "lines": 259150
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'ERROR' build-bench/logs/1G.log | /usr/bin/awk '$6 >= 500'",
+          "median_s": 2.0597421508,
+          "mean_s": 2.0668769509000002,
+          "stddev_s": 0.04128070891791211,
+          "min_s": 2.0177595263,
+          "max_s": 2.1381519423,
+          "times_s": [
+            2.0593392343,
+            2.0177595263,
+            2.0601450673,
+            2.1056843593,
+            2.0475459843,
+            2.0216920673,
+            2.0248011503,
+            2.1081511933,
+            2.1381519423,
+            2.0854989843
+          ],
+          "peak_memory_bytes": 1769472.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/1G.log",
+          "median_s": 0.16267808830000002,
+          "mean_s": 0.17140662610000001,
+          "stddev_s": 0.020695517862002275,
+          "min_s": 0.1594296933,
+          "max_s": 0.2247986513,
+          "times_s": [
+            0.1594946513,
+            0.1659669843,
+            0.2247986513,
+            0.1621298173,
+            0.1594296933,
+            0.16930219230000002,
+            0.1632263593,
+            0.1607573593,
+            0.1603488593,
+            0.18861169330000002
+          ],
+          "peak_memory_bytes": 1077854208.0
+        }
+      ],
+      "cached_share_after_runs": 1.0
+    },
+    {
+      "log": "1G.log",
+      "log_bytes": 1073741804,
+      "question": "count by",
+      "same_answer": true,
+      "answer": {
+        "bytes": 119,
+        "lines": 8
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'ERROR' build-bench/logs/1G.log | /usr/bin/awk '{c[$5]++} END {for (k in c) print k, c[k]}'",
+          "median_s": 2.0227221339600003,
+          "mean_s": 2.02958406726,
+          "stddev_s": 0.027323052174765473,
+          "min_s": 2.00414517546,
+          "max_s": 2.0810235504600003,
+          "times_s": [
+            2.02051300946,
+            2.00439938446,
+            2.00807305046,
+            2.01597121746,
+            2.00414517546,
+            2.0810235504600003,
+            2.02493125846,
+            2.07397646746,
+            2.03698242546,
+            2.02582513346
+          ],
+          "peak_memory_bytes": 1769472.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift '$4 == \"ERROR\" | count by $5' build-bench/logs/1G.log",
+          "median_s": 0.15802902996,
+          "mean_s": 0.15840856746,
+          "stddev_s": 0.00845735204905607,
+          "min_s": 0.14839946746,
+          "max_s": 0.17100496746,
+          "times_s": [
+            0.16651938446,
+            0.16141342546,
+            0.14962580045999999,
+            0.15350171746,
+            0.15677121746,
+            0.14839946746,
+            0.14865396746,
+            0.17100496746,
+            0.15928684246,
+            0.16890888446
+          ],
+          "peak_memory_bytes": 1075429376.0
+        }
+      ],
+      "cached_share_after_runs": 1.0
+    },
+    {
+      "log": "1G.log",
+      "log_bytes": 1073741804,
+      "question": "substring",
+      "same_answer": true,
+      "answer": {
+        "bytes": 63941906,
+        "lines": 966602
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'timeout' build-bench/logs/1G.log",
+          "median_s": 3.9825324352400004,
+          "mean_s": 4.037327614340001,
+          "stddev_s": 0.24573040668267937,
+          "min_s": 3.82331020624,
+          "max_s": 4.62187870624,
+          "times_s": [
+            3.82412678924,
+            4.62187870624,
+            3.82331020624,
+            3.84681812324,
+            3.9275732052400003,
+            3.9695717472400003,
+            4.06457012224,
+            4.028117664240001,
+            4.271816456240001,
+            3.99549312324
+          ],
+          "peak_memory_bytes": 1261568.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift 'line contains \"timeout\"' build-bench/logs/1G.log",
+          "median_s": 0.23818666424,
+          "mean_s": 0.24100443523999998,
+          "stddev_s": 0.02901405408422833,
+          "min_s": 0.20250316424,
+          "max_s": 0.31458445624,
+          "times_s": [
+            0.23549999724,
+            0.23471528924,
+            0.24389028924000003,
+            0.22402499824000002,
+            0.24406116424000002,
+            0.31458445624,
+            0.20250316424,
+            0.22420537324,
+            0.24568628924000002,
+            0.24087333124000002
+          ],
+          "peak_memory_bytes": 1089929216.0
+        }
+      ],
+      "cached_share_after_runs": 1.0
+    },
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "filter",
+      "same_answer": true,
+      "answer": {
+        "bytes": 71136972,
+        "lines": 1037564
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'ERROR' build-bench/logs/4G.log | /usr/bin/awk '$6 >= 500'",
+          "median_s": 8.4860889778,
+          "mean_s": 8.4906593316,
+          "stddev_s": 0.08510806063709002,
+          "min_s": 8.3759942688,
+          "max_s": 8.657494935799999,
+          "times_s": [
+            8.5128150608,
+            8.5620836448,
+            8.5437491438,
+            8.657494935799999,
+            8.4713738528,
+            8.4451258938,
+            8.5008041028,
+            8.3759942688,
+            8.3807786438,
+            8.4563737688
+          ],
+          "peak_memory_bytes": 1785856.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/4G.log",
+          "median_s": 5.4140284568000006,
+          "mean_s": 5.4711525482,
+          "stddev_s": 0.15618883511497644,
+          "min_s": 5.3038914358,
+          "max_s": 5.7535371018,
+          "times_s": [
+            5.5198418938,
+            5.3685834768,
+            5.3446222698,
+            5.5201541858,
+            5.3554955608,
+            5.3038914358,
+            5.7173426438,
+            5.4106602278,
+            5.7535371018,
+            5.4173966858
+          ],
+          "peak_memory_bytes": 2115289088.0
+        }
+      ],
+      "cached_share_after_runs": 0.410186767578125
+    },
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "count by",
+      "same_answer": true,
+      "answer": {
+        "bytes": 119,
+        "lines": 8
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'ERROR' build-bench/logs/4G.log | /usr/bin/awk '{c[$5]++} END {for (k in c) print k, c[k]}'",
+          "median_s": 8.527675607559999,
+          "mean_s": 8.59336863676,
+          "stddev_s": 0.18685604658782398,
+          "min_s": 8.46120444156,
+          "max_s": 9.09364694056,
+          "times_s": [
+            8.46120444156,
+            8.50200735756,
+            8.50624535756,
+            9.09364694056,
+            8.48139748256,
+            8.66579906556,
+            8.600631482559999,
+            8.49011585756,
+            8.549105857559999,
+            8.583532524559999
+          ],
+          "peak_memory_bytes": 1769472.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift '$4 == \"ERROR\" | count by $5' build-bench/logs/4G.log",
+          "median_s": 5.89575262806,
+          "mean_s": 5.973511507460001,
+          "stddev_s": 0.46980832341567935,
+          "min_s": 5.42699731556,
+          "max_s": 6.86239752456,
+          "times_s": [
+            5.67959844056,
+            5.42699731556,
+            5.45782873256,
+            6.567270732560001,
+            5.812446315560001,
+            5.65034110756,
+            6.16375260756,
+            6.135423357560001,
+            6.86239752456,
+            5.979058940560001
+          ],
+          "peak_memory_bytes": 1910702080.0
+        }
+      ],
+      "cached_share_after_runs": 0.3041534423828125
+    },
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "substring",
+      "same_answer": true,
+      "answer": {
+        "bytes": 255499276,
+        "lines": 3862094
+      },
+      "results": [
+        {
+          "name": "grep and awk",
+          "command": "/usr/bin/grep -F 'timeout' build-bench/logs/4G.log",
+          "median_s": 15.800553252,
+          "mean_s": 15.839467185799998,
+          "stddev_s": 0.36418147432484493,
+          "min_s": 15.311241856999999,
+          "max_s": 16.334053315000002,
+          "times_s": [
+            16.286461232,
+            16.161062065000003,
+            15.666179648,
+            15.798523980999999,
+            15.336732065,
+            15.311241856999999,
+            16.049917982,
+            15.802582523,
+            15.64791719,
+            16.334053315000002
+          ],
+          "peak_memory_bytes": 1261568.0
+        },
+        {
+          "name": "logsift",
+          "command": "build-bench/logsift 'line contains \"timeout\"' build-bench/logs/4G.log",
+          "median_s": 6.7178680025,
+          "mean_s": 6.9855000899,
+          "stddev_s": 1.0323663907453156,
+          "min_s": 5.954345107000001,
+          "max_s": 9.187605107,
+          "times_s": [
+            6.119412148,
+            6.483767315000001,
+            9.187605107,
+            6.984331940000001,
+            8.348158397999999,
+            7.115040815,
+            5.954345107000001,
+            6.290783023,
+            6.95196869,
+            6.419588356
+          ],
+          "peak_memory_bytes": 1443463168.0
+        }
+      ],
+      "cached_share_after_runs": 0.306427001953125
+    }
+  ],
+  "scaling": [
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "filter",
+      "results": [
+        {
+          "name": "1 threads",
+          "command": "build-bench/logsift --threads 1 '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/4G.log",
+          "median_s": 15.569289366620001,
+          "mean_s": 15.36031542922,
+          "stddev_s": 0.9435345272510096,
+          "min_s": 13.984555679120001,
+          "max_s": 16.47619463812,
+          "times_s": [
+            15.29965088712,
+            16.14207001212,
+            16.47619463812,
+            16.424535429120002,
+            14.76327259612,
+            15.83892784612,
+            15.96585147112,
+            14.627615054120001,
+            14.08048067912,
+            13.984555679120001
+          ],
+          "peak_memory_bytes": 1396113408.0,
+          "threads": 1
+        },
+        {
+          "name": "2 threads",
+          "command": "build-bench/logsift --threads 2 '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/4G.log",
+          "median_s": 10.022758325120002,
+          "mean_s": 10.040873791520001,
+          "stddev_s": 0.4563183301906879,
+          "min_s": 9.165128970120001,
+          "max_s": 10.700291679120001,
+          "times_s": [
+            10.658062387120001,
+            10.700291679120001,
+            10.369634596120001,
+            9.893645470120001,
+            10.046116554120001,
+            9.829154888120001,
+            10.004060887120001,
+            9.70118672012,
+            9.165128970120001,
+            10.04145576312
+          ],
+          "peak_memory_bytes": 1737801728.0,
+          "threads": 2
+        },
+        {
+          "name": "4 threads",
+          "command": "build-bench/logsift --threads 4 '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/4G.log",
+          "median_s": 7.83092061662,
+          "mean_s": 8.034540170820001,
+          "stddev_s": 0.42712392757271445,
+          "min_s": 7.66740526212,
+          "max_s": 8.827325721120001,
+          "times_s": [
+            7.71611055412,
+            7.82358347112,
+            7.78243055412,
+            7.83825776212,
+            7.66740526212,
+            8.12212130412,
+            8.049166512120001,
+            8.77015280412,
+            7.74884776312,
+            8.827325721120001
+          ],
+          "peak_memory_bytes": 1686355968.0,
+          "threads": 4
+        },
+        {
+          "name": "8 threads",
+          "command": "build-bench/logsift --threads 8 '$4 == \"ERROR\" and $6 >= 500' build-bench/logs/4G.log",
+          "median_s": 5.77538955412,
+          "mean_s": 5.95347667912,
+          "stddev_s": 0.6655191163217562,
+          "min_s": 5.50797805412,
+          "max_s": 7.71332672112,
+          "times_s": [
+            5.51583430412,
+            5.57925138712,
+            5.8622212211199995,
+            5.50797805412,
+            6.20117509512,
+            5.70699372112,
+            6.09435634612,
+            7.71332672112,
+            5.50984455412,
+            5.84378538712
+          ],
+          "peak_memory_bytes": 1596096512.0,
+          "threads": 8
+        }
+      ],
+      "cached_share_after_runs": 0.29108428955078125
+    },
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "count by",
+      "results": [
+        {
+          "name": "1 threads",
+          "command": "build-bench/logsift --threads 1 '$4 == \"ERROR\" | count by $5' build-bench/logs/4G.log",
+          "median_s": 12.25894372342,
+          "mean_s": 12.23427901492,
+          "stddev_s": 0.5706342928372842,
+          "min_s": 11.36669136892,
+          "max_s": 13.06736736892,
+          "times_s": [
+            12.13438632692,
+            12.46471736892,
+            11.77200203592,
+            11.36669136892,
+            11.65910695292,
+            12.96100799392,
+            13.06736736892,
+            12.38350111992,
+            12.66932274392,
+            11.86468686892
+          ],
+          "peak_memory_bytes": 1570750464.0,
+          "threads": 1
+        },
+        {
+          "name": "2 threads",
+          "command": "build-bench/logsift --threads 2 '$4 == \"ERROR\" | count by $5' build-bench/logs/4G.log",
+          "median_s": 10.02251472342,
+          "mean_s": 9.99739559852,
+          "stddev_s": 0.3050418816592905,
+          "min_s": 9.57852157792,
+          "max_s": 10.43317053592,
+          "times_s": [
+            9.58960286892,
+            9.57852157792,
+            10.22050957792,
+            10.01213699392,
+            9.67209478592,
+            10.00101911992,
+            10.03289245292,
+            10.378648910919999,
+            10.43317053592,
+            10.05535916092
+          ],
+          "peak_memory_bytes": 1888288768.0,
+          "threads": 2
+        },
+        {
+          "name": "4 threads",
+          "command": "build-bench/logsift --threads 4 '$4 == \"ERROR\" | count by $5' build-bench/logs/4G.log",
+          "median_s": 7.89008716092,
+          "mean_s": 7.979747573519998,
+          "stddev_s": 0.31045542025019723,
+          "min_s": 7.64949820192,
+          "max_s": 8.58473661992,
+          "times_s": [
+            7.8660237859199995,
+            8.39634249492,
+            8.58473661992,
+            7.93827016092,
+            7.64949820192,
+            7.71320286992,
+            7.88064824492,
+            8.17208524392,
+            7.69714203592,
+            7.89952607692
+          ],
+          "peak_memory_bytes": 1432174592.0,
+          "threads": 4
+        },
+        {
+          "name": "8 threads",
+          "command": "build-bench/logsift --threads 8 '$4 == \"ERROR\" | count by $5' build-bench/logs/4G.log",
+          "median_s": 5.8438129319200005,
+          "mean_s": 5.992628227719999,
+          "stddev_s": 0.5071205857146579,
+          "min_s": 5.66162486992,
+          "max_s": 7.34464103592,
+          "times_s": [
+            5.85621420292,
+            5.87539920292,
+            7.34464103592,
+            5.94445511892,
+            5.73681795292,
+            5.69729574392,
+            5.83141166092,
+            6.27529982792,
+            5.66162486992,
+            5.70312266092
+          ],
+          "peak_memory_bytes": 1584939008.0,
+          "threads": 8
+        }
+      ],
+      "cached_share_after_runs": 0.283782958984375
+    },
+    {
+      "log": "4G.log",
+      "log_bytes": 4294967266,
+      "question": "substring",
+      "results": [
+        {
+          "name": "1 threads",
+          "command": "build-bench/logsift --threads 1 'line contains \"timeout\"' build-bench/logs/4G.log",
+          "median_s": 13.51868577258,
+          "mean_s": 13.608215414379998,
+          "stddev_s": 0.4420061202312978,
+          "min_s": 13.016444918080001,
+          "max_s": 14.308634044080002,
+          "times_s": [
+            13.40562300208,
+            13.32782454408,
+            13.88041196008,
+            13.33803408508,
+            14.07820004408,
+            14.308634044080002,
+            13.63174854308,
+            13.016444918080001,
+            14.00696966808,
+            13.08826333508
+          ],
+          "peak_memory_bytes": 1555628032.0,
+          "threads": 1
+        },
+        {
+          "name": "2 threads",
+          "command": "build-bench/logsift --threads 2 'line contains \"timeout\"' build-bench/logs/4G.log",
+          "median_s": 9.47263504358,
+          "mean_s": 9.561370439280001,
+          "stddev_s": 0.549445629439316,
+          "min_s": 9.058572919080001,
+          "max_s": 10.979163835080001,
+          "times_s": [
+            9.25799054308,
+            9.058572919080001,
+            9.583115793080001,
+            9.062407501080001,
+            10.979163835080001,
+            9.691356544080001,
+            9.32671283508,
+            9.51173762708,
+            9.43353246008,
+            9.70911433508
+          ],
+          "peak_memory_bytes": 1968668672.0,
+          "threads": 2
+        },
+        {
+          "name": "4 threads",
+          "command": "build-bench/logsift --threads 4 'line contains \"timeout\"' build-bench/logs/4G.log",
+          "median_s": 7.80895764758,
+          "mean_s": 7.840608234979999,
+          "stddev_s": 0.14125012261647196,
+          "min_s": 7.68849946008,
+          "max_s": 8.121943793080002,
+          "times_s": [
+            8.121943793080002,
+            7.79105041808,
+            7.73171441808,
+            7.68957675208,
+            7.89636408508,
+            7.97117221008,
+            7.9438946680799996,
+            7.82686487708,
+            7.68849946008,
+            7.74500166808
+          ],
+          "peak_memory_bytes": 1590198272.0,
+          "threads": 4
+        },
+        {
+          "name": "8 threads",
+          "command": "build-bench/logsift --threads 8 'line contains \"timeout\"' build-bench/logs/4G.log",
+          "median_s": 5.64520448108,
+          "mean_s": 5.69977980608,
+          "stddev_s": 0.3846073964443874,
+          "min_s": 5.4155261680799995,
+          "max_s": 6.71254166908,
+          "times_s": [
+            5.82065887708,
+            5.75587150208,
+            6.71254166908,
+            5.64306183508,
+            5.64734712708,
+            5.462141960079999,
+            5.67735625208,
+            5.4444740850799995,
+            5.4155261680799995,
+            5.4188185850799995
+          ],
+          "peak_memory_bytes": 1626226688.0,
+          "threads": 8
+        }
+      ],
+      "cached_share_after_runs": 0.366119384765625
+    }
+  ]
+}
