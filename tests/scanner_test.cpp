@@ -6,12 +6,14 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include "compiler.h"
 #include "golden.h"
 #include "lexer.h"
 #include "parser.h"
+#include "program.h"
 #include "query_error.h"
 
 using namespace std;
@@ -43,6 +45,33 @@ void check_chunks(string_view bytes, size_t count) {
   }
   CHECK(lines_whole);
   CHECK(rebuilt == bytes);
+}
+
+// What scan_in_order handed over: how many chunks, their matches joined in the order they came,
+// and whether every call was on the calling thread.
+struct ChunksSeen {
+  size_t chunks_ = 0;
+  vector<string_view> matches_;
+  bool on_calling_thread_ = true;
+};
+
+ChunksSeen see_chunks(string_view log, const Program& program, int threads) {
+  ChunksSeen seen;
+  const thread::id caller = this_thread::get_id();
+  scan_in_order(log, program, threads, [&](const ScanResult& result) {
+    ++seen.chunks_;
+    seen.matches_.insert(seen.matches_.end(), result.matches_.begin(), result.matches_.end());
+    seen.on_calling_thread_ = seen.on_calling_thread_ && this_thread::get_id() == caller;
+  });
+  return seen;
+}
+
+string numbered_lines(int count) {
+  string log;
+  for (int i = 0; i < count; ++i) {
+    log += "line " + to_string(i) + "\n";
+  }
+  return log;
 }
 
 }  // namespace
@@ -117,5 +146,19 @@ TEST_CASE("scan counts the lines the filter matched, with or without an aggregat
     CHECK(scan(log, compile(parse(tokenize(R"($1 == "a" | min $2)"))), threads).matched_lines_ ==
           2);
     CHECK(scan(log, compile(parse(tokenize(R"($1 == "c" | count)"))), threads).matched_lines_ == 0);
+  }
+}
+
+// The CLI prints each chunk's matches as soon as the chunks before it are done, while the chunk's
+// pages are still in memory, so the chunks must arrive in file order on the calling thread.
+TEST_CASE("scan_in_order hands over every chunk's result in file order, on the calling thread") {
+  const string log = numbered_lines(2000);
+  const Program program = compile(parse(tokenize(R"($1 == "line")")));
+  for (const int threads : {1, 3, 8}) {
+    INFO("threads: ", threads);
+    const ChunksSeen seen = see_chunks(log, program, threads);
+    CHECK(seen.chunks_ == split_into_chunks(log, 256).size());
+    CHECK(seen.matches_ == scan(log, program, 1).matches_);
+    CHECK(seen.on_calling_thread_);
   }
 }

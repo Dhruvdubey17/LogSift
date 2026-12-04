@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <exception>
+#include <functional>
+#include <future>
 #include <ostream>
 #include <stdexcept>
 #include <string_view>
@@ -53,17 +55,13 @@ ScanResult scan_chunk(string_view chunk, const Program& program) {
   return result;
 }
 
-// Starts from an empty result, so an empty file still gives `count` its 0.
-ScanResult merge_in_order(const vector<ScanResult>& results, const Program& program) {
-  ScanResult merged = empty_result(program);
-  for (const ScanResult& result : results) {
-    if (merged.aggregator_.has_value() && result.aggregator_.has_value()) {
-      merged.aggregator_->merge(*result.aggregator_);
-    }
-    merged.matches_.insert(merged.matches_.end(), result.matches_.begin(), result.matches_.end());
-    merged.matched_lines_ += result.matched_lines_;
+// Adds one chunk's result to the chunks' results before it.
+void append_result(ScanResult& merged, const ScanResult& result) {
+  if (merged.aggregator_.has_value() && result.aggregator_.has_value()) {
+    merged.aggregator_->merge(*result.aggregator_);
   }
-  return merged;
+  merged.matches_.insert(merged.matches_.end(), result.matches_.begin(), result.matches_.end());
+  merged.matched_lines_ += result.matched_lines_;
 }
 
 }  // namespace
@@ -82,37 +80,47 @@ vector<string_view> split_into_chunks(string_view bytes, size_t count) {
   return chunks;
 }
 
-ScanResult scan(string_view bytes, const Program& program, int threads) {
+void scan_in_order(string_view bytes, const Program& program, int threads,
+                   const function<void(const ScanResult&)>& on_chunk) {
   if (threads < 1) {
     throw invalid_argument("the thread count must be at least 1");
   }
   const vector<string_view> chunks = split_into_chunks(bytes, kChunkCount);
-  vector<ScanResult> results(chunks.size());
+  // One promise per chunk, kept by the worker that scans it, so nothing is shared or locked.
+  vector<promise<ScanResult>> results(chunks.size());
+  vector<future<ScanResult>> ready;
+  ready.reserve(chunks.size());
+  for (promise<ScanResult>& result : results) {
+    ready.push_back(result.get_future());
+  }
   const size_t workers = min(static_cast<size_t>(threads), chunks.size());
-  vector<exception_ptr> errors(workers);
-  {
-    // Each worker writes only its own chunks' results, so nothing is shared and nothing is locked.
-    // A jthread joins when it goes out of scope, even if starting the next one throws.
-    vector<jthread> running;
-    running.reserve(workers);
-    for (size_t worker = 0; worker < workers; ++worker) {
-      running.emplace_back([&, worker] {
+  // Declared after the promises, so the workers join before the promises go away, even when a
+  // chunk's exception leaves early. A jthread joins when it goes out of scope.
+  vector<jthread> running;
+  running.reserve(workers);
+  for (size_t worker = 0; worker < workers; ++worker) {
+    running.emplace_back([&, worker] {
+      for (size_t i = worker; i < chunks.size(); i += workers) {
         try {
-          for (size_t i = worker; i < chunks.size(); i += workers) {
-            results[i] = scan_chunk(chunks[i], program);
-          }
+          results[i].set_value(scan_chunk(chunks[i], program));
         } catch (...) {
-          errors[worker] = current_exception();
+          results[i].set_exception(current_exception());
         }
-      });
-    }
+      }
+    });
   }
-  for (const exception_ptr& error : errors) {
-    if (error != nullptr) {
-      rethrow_exception(error);
-    }
+  // Waits for each chunk in turn while the workers scan on ahead.
+  for (future<ScanResult>& result : ready) {
+    on_chunk(result.get());
   }
-  return merge_in_order(results, program);
+}
+
+// Starts from an empty result, so an empty file still gives `count` its 0.
+ScanResult scan(string_view bytes, const Program& program, int threads) {
+  ScanResult merged = empty_result(program);
+  scan_in_order(bytes, program, threads,
+                [&merged](const ScanResult& result) { append_result(merged, result); });
+  return merged;
 }
 
 void write_result(ostream& out, const ScanResult& result) {
