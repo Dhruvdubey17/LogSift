@@ -47,3 +47,15 @@ jobs:
           -DCMAKE_CXX_FLAGS=-fsanitize=thread
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --no-tests=error --output-on-failure
+
+  address-and-undefined-sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The same address randomization fix as the ThreadSanitizer job; Clang 18's ASan needs it too.
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
+          "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --no-tests=error --output-on-failure
