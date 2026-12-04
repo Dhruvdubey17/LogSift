@@ -9,6 +9,7 @@
 enum class TokenKind {
   kField,   // $4
   kString,  // "timeout"
+  kNumber,  // 500, -3 or 12.5
   kLine,
   kTime,
   kAnd,

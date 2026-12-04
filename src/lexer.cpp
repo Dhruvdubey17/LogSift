@@ -48,18 +48,40 @@ bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 
 bool is_space(char c) { return c == ' ' || c == '\t'; }
 
+void skip_digits(string_view query, size_t& pos) {
+  while (pos < query.size() && is_digit(query[pos])) {
+    ++pos;
+  }
+}
+
 // Each read_ function starts at `pos`, reads one token, and leaves `pos` just after it.
 
 Token read_field(string_view query, size_t& pos) {
   const size_t start = pos;
   ++pos;  // the '$'
-  while (pos < query.size() && is_digit(query[pos])) {
-    ++pos;
-  }
+  skip_digits(query, pos);
   if (pos == start + 1) {
     throw QueryError{"expected a field number after '$'", column_at(start)};
   }
   return {TokenKind::kField, string(query.substr(start, pos - start)), column_at(start)};
+}
+
+// An optional minus, digits, and an optional fraction: 500, -3, 12.5.
+Token read_number(string_view query, size_t& pos) {
+  const size_t start = pos;
+  if (query[pos] == '-') {
+    ++pos;
+  }
+  const size_t digits_start = pos;
+  skip_digits(query, pos);
+  if (pos == digits_start) {
+    throw QueryError{"expected a digit after '-'", column_at(start)};
+  }
+  if (pos + 1 < query.size() && query[pos] == '.' && is_digit(query[pos + 1])) {
+    ++pos;
+    skip_digits(query, pos);
+  }
+  return {TokenKind::kNumber, string(query.substr(start, pos - start)), column_at(start)};
 }
 
 // Reads a backslash and the character after it, and gives back the character the pair stands for.
@@ -136,6 +158,9 @@ Token read_token(string_view query, size_t& pos) {
   }
   if (query[pos] == '"') {
     return read_string(query, pos);
+  }
+  if (is_digit(query[pos]) || query[pos] == '-') {
+    return read_number(query, pos);
   }
   if (is_letter(query[pos])) {
     return read_word(query, pos);

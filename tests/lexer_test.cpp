@@ -19,6 +19,8 @@ string_view kind_name(TokenKind kind) {
       return "FIELD";
     case TokenKind::kString:
       return "STRING";
+    case TokenKind::kNumber:
+      return "NUMBER";
     case TokenKind::kLine:
       return "LINE";
     case TokenKind::kTime:

@@ -1,0 +1,4 @@
+1 FIELD $6
+3 GE >=
+5 NUMBER 500
+8 END
