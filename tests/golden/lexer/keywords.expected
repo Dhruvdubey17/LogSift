@@ -1,0 +1,12 @@
+1 AND and
+5 OR or
+8 NOT not
+12 CONTAINS contains
+21 LINE line
+26 TIME time
+31 COUNT count
+37 SUM sum
+41 MIN min
+45 MAX max
+49 BY by
+51 END

@@ -17,6 +17,28 @@ string_view kind_name(TokenKind kind) {
   switch (kind) {
     case TokenKind::kField:
       return "FIELD";
+    case TokenKind::kLine:
+      return "LINE";
+    case TokenKind::kTime:
+      return "TIME";
+    case TokenKind::kAnd:
+      return "AND";
+    case TokenKind::kOr:
+      return "OR";
+    case TokenKind::kNot:
+      return "NOT";
+    case TokenKind::kContains:
+      return "CONTAINS";
+    case TokenKind::kCount:
+      return "COUNT";
+    case TokenKind::kSum:
+      return "SUM";
+    case TokenKind::kMin:
+      return "MIN";
+    case TokenKind::kMax:
+      return "MAX";
+    case TokenKind::kBy:
+      return "BY";
     case TokenKind::kEq:
       return "EQ";
     case TokenKind::kNe:

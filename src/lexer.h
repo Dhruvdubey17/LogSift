@@ -8,12 +8,23 @@
 
 enum class TokenKind {
   kField,  // $4
-  kEq,     // ==
-  kNe,     // !=
-  kLt,     // <
-  kLe,     // <=
-  kGt,     // >
-  kGe,     // >=
+  kLine,
+  kTime,
+  kAnd,
+  kOr,
+  kNot,
+  kContains,
+  kCount,
+  kSum,
+  kMin,
+  kMax,
+  kBy,
+  kEq,  // ==
+  kNe,  // !=
+  kLt,  // <
+  kLe,  // <=
+  kGt,  // >
+  kGe,  // >=
   kLeftParen,
   kRightParen,
   kPipe,  // | starts the aggregation
