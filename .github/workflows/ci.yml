@@ -1,0 +1,37 @@
+name: CI
+
+on: push
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        compiler: [gcc, clang]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pick the compiler
+        run: |
+          if [ "${{ matrix.compiler }}" = clang ]; then
+            echo "CXX=clang++" >> "$GITHUB_ENV"
+          elif [ "$RUNNER_OS" = macOS ]; then
+            # On macOS, g++ is Apple Clang. Homebrew's GCC has a versioned name, so take the newest.
+            echo "CXX=$(ls "$(brew --prefix)"/bin/g++-* | sort -V | tail -1)" >> "$GITHUB_ENV"
+          else
+            echo "CXX=g++" >> "$GITHUB_ENV"
+          fi
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --no-tests=error --output-on-failure
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: clang-format
+        run: clang-format --dry-run --Werror $(git ls-files 'src/*.cpp' 'src/*.h' 'tests/*.cpp' 'tests/*.h')
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++
+      - name: clang-tidy
+        run: clang-tidy -p build $(git ls-files 'src/*.cpp' 'tests/*.cpp')
