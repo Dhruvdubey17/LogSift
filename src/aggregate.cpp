@@ -25,6 +25,20 @@ void add_number(Totals& totals, double number) {
   totals.max_ = max(totals.max_, number);
 }
 
+void merge_totals(Totals& into, const Totals& from) {
+  if (from.count_ == 0) {
+    return;
+  }
+  if (into.count_ == 0) {
+    into = from;
+    return;
+  }
+  into.count_ += from.count_;
+  into.sum_ += from.sum_;
+  into.min_ = min(into.min_, from.min_);
+  into.max_ = max(into.max_, from.max_);
+}
+
 optional<double> number_in_field(string_view line, int field) {
   const optional<string_view> text = find_field(line, field);
   if (!text.has_value()) {
@@ -75,6 +89,13 @@ void Aggregator::add_line(string_view line) {
     return;
   }
   add_number(*totals, *number);
+}
+
+void Aggregator::merge(const Aggregator& other) {
+  merge_totals(all_, other.all_);
+  for (const auto& [key, totals] : other.groups_) {
+    merge_totals(groups_[key], totals);
+  }
 }
 
 string Aggregator::result() const {

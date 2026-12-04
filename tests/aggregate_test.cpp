@@ -23,6 +23,33 @@ string aggregate(const Aggregation& aggregation, const vector<string_view>& line
 // Two numbers in field 2, one field 2 that isn't a number, and one line without a field 2.
 vector<string_view> mixed_lines() { return {"a 1", "b -2.5", "c x", "d"}; }
 
+// Adds `left` to one Aggregator and `right` to another, then merges the second into the first.
+string merged(const Aggregation& aggregation, const vector<string_view>& left,
+              const vector<string_view>& right) {
+  Aggregator first(aggregation);
+  for (const string_view line : left) {
+    first.add_line(line);
+  }
+  Aggregator second(aggregation);
+  for (const string_view line : right) {
+    second.add_line(line);
+  }
+  first.merge(second);
+  return first.result();
+}
+
+// count, sum, min and max, each without and with a 'by'.
+vector<Aggregation> every_aggregation() {
+  vector<Aggregation> aggregations;
+  for (const AggregateKind kind :
+       {AggregateKind::kCount, AggregateKind::kSum, AggregateKind::kMin, AggregateKind::kMax}) {
+    const int field = kind == AggregateKind::kCount ? 0 : 2;
+    aggregations.push_back({kind, field, 0});
+    aggregations.push_back({kind, field, 1});
+  }
+  return aggregations;
+}
+
 }  // namespace
 
 TEST_CASE("count counts every line, with or without the field") {
@@ -65,4 +92,16 @@ TEST_CASE("sum, min and max by a field skip lines where their own field isn't a 
   CHECK(aggregate({AggregateKind::kSum, 2, 1}, lines) == "a 1\nb 5\n");
   CHECK(aggregate({AggregateKind::kMin, 2, 1}, lines) == "a 1\nb 2\n");
   CHECK(aggregate({AggregateKind::kMax, 2, 1}, lines) == "a 1\nb 3\n");
+}
+
+TEST_CASE("merge gives what one Aggregator gives for all the lines") {
+  const vector<string_view> first = {"b 2", "a 1", "c x"};
+  const vector<string_view> second = {"b 3", "a -4", "d"};
+  const vector<string_view> both = {"b 2", "a 1", "c x", "b 3", "a -4", "d"};
+  for (const Aggregation& aggregation : every_aggregation()) {
+    INFO("kind: ", static_cast<int>(aggregation.kind_), " by: ", aggregation.group_by_);
+    CHECK(merged(aggregation, first, second) == aggregate(aggregation, both));
+    CHECK(merged(aggregation, both, {}) == aggregate(aggregation, both));
+    CHECK(merged(aggregation, {}, both) == aggregate(aggregation, both));
+  }
 }

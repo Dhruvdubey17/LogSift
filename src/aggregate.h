@@ -24,6 +24,9 @@ class Aggregator {
 
   void add_line(std::string_view line);
 
+  // Adds another Aggregator's totals to these, as if its lines had come after these lines.
+  void merge(const Aggregator& other);
+
   // The text logsift prints: one value, or one "key value" row per group, each ending in a
   // newline. Empty when there's nothing to show, such as min with no numbers.
   [[nodiscard]] std::string result() const;
