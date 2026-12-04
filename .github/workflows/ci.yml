@@ -59,3 +59,21 @@ jobs:
           "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
       - run: cmake --build build --parallel
       - run: ctest --test-dir build --no-tests=error --output-on-failure
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DLOGSIFT_FUZZ=ON
+      - run: cmake --build build --parallel
+      # The saved crashes and the goldens, replayed through libFuzzer.
+      - run: ctest --test-dir build --no-tests=error --output-on-failure
+      # 60 seconds per target. The first folder collects new inputs; the golden folders seed it.
+      - name: Fuzz the query stages
+        run: >
+          mkdir -p corpus/query &&
+          ./build/query_fuzzer corpus/query tests/golden/lexer tests/golden/parser tests/golden/compiler
+          -max_total_time=60
+      - name: Fuzz the scan
+        run: mkdir -p corpus/log && ./build/log_fuzzer corpus/log tests/golden/run -max_total_time=60
