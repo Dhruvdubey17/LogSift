@@ -1,6 +1,7 @@
 #include "aggregate.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 #include <optional>
 #include <string>
@@ -32,19 +33,27 @@ optional<double> number_in_field(string_view line, int field) {
   return read_number(*text);
 }
 
-// "{}" prints a double in the shortest form that reads back the same: 632, not 632.000000.
+// Whole numbers print as integers, as awk prints them, so a big sum isn't 2.5e+10. Anything else
+// prints in the shortest form that reads back the same.
+string number_text(double number) {
+  if (number == trunc(number)) {
+    return format("{:.0f}", number);
+  }
+  return format("{}", number);
+}
+
 optional<string> value_text(AggregateKind kind, const Totals& totals) {
   switch (kind) {
     case AggregateKind::kCount:
       return to_string(totals.count_);
     case AggregateKind::kSum:
-      return format("{}", totals.sum_);
+      return number_text(totals.sum_);
     case AggregateKind::kMin:
     case AggregateKind::kMax:
       if (totals.count_ == 0) {
         return nullopt;
       }
-      return format("{}", kind == AggregateKind::kMin ? totals.min_ : totals.max_);
+      return number_text(kind == AggregateKind::kMin ? totals.min_ : totals.max_);
   }
   return nullopt;
 }

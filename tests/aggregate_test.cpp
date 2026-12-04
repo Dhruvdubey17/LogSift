@@ -39,6 +39,9 @@ TEST_CASE("sum, min and max read the field as a number and skip lines where it i
 TEST_CASE("whole numbers print without a fraction") {
   CHECK(aggregate({AggregateKind::kSum, 1, 0}, {"120", "512"}) == "632\n");
   CHECK(aggregate({AggregateKind::kMax, 1, 0}, {"1500", "12.0"}) == "1500\n");
+  // A big sum, as from latencies over a multi-gigabyte log, stays in digits.
+  CHECK(aggregate({AggregateKind::kSum, 1, 0}, {"12500000000", "12500000000"}) == "25000000000\n");
+  CHECK(aggregate({AggregateKind::kSum, 1, 0}, {"0.25", "0.5"}) == "0.75\n");
 }
 
 TEST_CASE("with no numbers, sum is 0 and min and max print nothing") {
