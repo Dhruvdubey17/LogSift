@@ -73,6 +73,19 @@ foreach(args ${cli_goldens})
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 endforeach()
 
+# A fuzz target is one file in tests/fuzz/, linked with libFuzzer or with the replay main.
+function(add_fuzz_target name)
+  add_executable(${name} tests/fuzz/${name}.cpp)
+  target_link_libraries(${name} PRIVATE logsift_core)
+  if(LOGSIFT_FUZZ)
+    target_link_options(${name} PRIVATE -fsanitize=fuzzer)
+  else()
+    target_sources(${name} PRIVATE tests/fuzz/replay_main.cpp)
+  endif()
+endfunction()
+add_fuzz_target(query_fuzzer)
+add_fuzz_target(log_fuzzer)
+
 # The fuzz targets replayed on saved inputs: every golden query must end in a Program or a
 # QueryError, and every golden log must scan the same at 1 and 3 threads.
 file(GLOB golden_queries CONFIGURE_DEPENDS tests/golden/*/*.query)
