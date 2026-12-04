@@ -1,6 +1,7 @@
 #include "compiler.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <utility>
 
 #include "parser.h"
@@ -62,12 +63,37 @@ OpCode compare_opcode(CompareOp op) {
 class Compiler {
  public:
   Program compile_query(const Query& query) {
-    compile_comparison(query.filter_->comparison_);
+    compile_expr(*query.filter_);
     emit(OpCode::kReturn);
     return std::move(program_);
   }
 
  private:
+  void compile_expr(const Expr& expr) {
+    switch (expr.kind_) {
+      case ExprKind::kComparison:
+        compile_comparison(expr.comparison_);
+        return;
+      case ExprKind::kAnd:
+        compile_short_circuit(expr, OpCode::kJumpIfFalse);
+        return;
+      case ExprKind::kOr:
+        compile_short_circuit(expr, OpCode::kJumpIfTrue);
+        return;
+      case ExprKind::kNot:
+        return;
+    }
+  }
+
+  // In `a and b`, a false `a` is already the answer, so jump over `b` and keep it. `or` is the
+  // same with true.
+  void compile_short_circuit(const Expr& expr, OpCode jump) {
+    compile_expr(*expr.left_);
+    const size_t jump_index = emit(jump);
+    compile_expr(*expr.right_);
+    point_jump_here(jump_index);
+  }
+
   void compile_comparison(const Comparison& comparison) {
     compile_value(comparison.left_);
     compile_value(comparison.right_);
@@ -98,10 +124,17 @@ class Compiler {
     return static_cast<int>(program_.constants_.size()) - 1;
   }
 
-  void emit(OpCode op, int operand = 0) {
+  // Appends one instruction and gives back its index.
+  size_t emit(OpCode op, int operand = 0) {
     program_.code_.push_back({op, operand});
     depth_ += stack_effect(op);
     program_.max_stack_ = max(program_.max_stack_, depth_);
+    return program_.code_.size() - 1;
+  }
+
+  // Sets a jump's distance so it lands on the next instruction to be emitted.
+  void point_jump_here(size_t jump_index) {
+    program_.code_[jump_index].operand_ = static_cast<int>(program_.code_.size() - jump_index);
   }
 
   Program program_;
