@@ -18,6 +18,7 @@ target_include_directories(doctest SYSTEM INTERFACE third_party/doctest)
 # Each stage of the query pipeline, in the order the data flows.
 add_library(logsift_core
   src/lexer.cpp
+  src/parser.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
 
@@ -25,6 +26,7 @@ add_executable(logsift_tests
   tests/doctest_main.cpp
   tests/golden.cpp
   tests/lexer_test.cpp
+  tests/parser_test.cpp
 )
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
 # Golden files are found by paths relative to the repo root.
