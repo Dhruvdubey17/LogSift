@@ -8,7 +8,16 @@
 
 enum class TokenKind {
   kField,  // $4
-  kEnd,    // after the last token, so the parser never reads past the end
+  kEq,     // ==
+  kNe,     // !=
+  kLt,     // <
+  kLe,     // <=
+  kGt,     // >
+  kGe,     // >=
+  kLeftParen,
+  kRightParen,
+  kPipe,  // | starts the aggregation
+  kEnd,   // after the last token, so the parser never reads past the end
 };
 
 struct Token {

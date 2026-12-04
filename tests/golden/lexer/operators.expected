@@ -1,0 +1,10 @@
+1 EQ ==
+4 NE !=
+7 LT <
+9 LE <=
+12 GT >
+14 GE >=
+17 LPAREN (
+19 RPAREN )
+21 PIPE |
+22 END

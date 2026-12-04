@@ -1,5 +1,6 @@
 #include "lexer.h"
 
+#include <array>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -10,6 +11,20 @@
 using namespace std;
 
 namespace {
+
+struct Operator {
+  string_view text_;
+  TokenKind kind_;
+};
+
+// Two-character operators come first, so "<=" is never read as "<" followed by "=".
+constexpr array kOperators = {
+    Operator{"==", TokenKind::kEq},       Operator{"!=", TokenKind::kNe},
+    Operator{"<=", TokenKind::kLe},       Operator{">=", TokenKind::kGe},
+    Operator{"<", TokenKind::kLt},        Operator{">", TokenKind::kGt},
+    Operator{"(", TokenKind::kLeftParen}, Operator{")", TokenKind::kRightParen},
+    Operator{"|", TokenKind::kPipe},
+};
 
 int column_at(size_t pos) { return static_cast<int>(pos) + 1; }
 
@@ -31,11 +46,22 @@ Token read_field(string_view query, size_t& pos) {
   return {TokenKind::kField, string(query.substr(start, pos - start)), column_at(start)};
 }
 
+Token read_operator(string_view query, size_t& pos) {
+  for (const Operator& op : kOperators) {
+    if (query.substr(pos).starts_with(op.text_)) {
+      const size_t start = pos;
+      pos += op.text_.size();
+      return {op.kind_, string(op.text_), column_at(start)};
+    }
+  }
+  throw QueryError{"unknown character '" + string(1, query[pos]) + "'", column_at(pos)};
+}
+
 Token read_token(string_view query, size_t& pos) {
   if (query[pos] == '$') {
     return read_field(query, pos);
   }
-  throw QueryError{"unknown character '" + string(1, query[pos]) + "'", column_at(pos)};
+  return read_operator(query, pos);
 }
 
 }  // namespace

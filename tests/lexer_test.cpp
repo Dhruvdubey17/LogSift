@@ -17,6 +17,24 @@ string_view kind_name(TokenKind kind) {
   switch (kind) {
     case TokenKind::kField:
       return "FIELD";
+    case TokenKind::kEq:
+      return "EQ";
+    case TokenKind::kNe:
+      return "NE";
+    case TokenKind::kLt:
+      return "LT";
+    case TokenKind::kLe:
+      return "LE";
+    case TokenKind::kGt:
+      return "GT";
+    case TokenKind::kGe:
+      return "GE";
+    case TokenKind::kLeftParen:
+      return "LPAREN";
+    case TokenKind::kRightParen:
+      return "RPAREN";
+    case TokenKind::kPipe:
+      return "PIPE";
     case TokenKind::kEnd:
       return "END";
   }
