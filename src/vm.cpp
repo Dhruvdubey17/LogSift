@@ -1,5 +1,6 @@
 #include "vm.h"
 
+#include <compare>
 #include <cstddef>
 #include <stdexcept>
 #include <string_view>
@@ -32,6 +33,36 @@ StackValue find_field(string_view line, int number) {
   }
 }
 
+// A missing value can't be ordered against anything, so every comparison with it is false.
+partial_ordering compare(const StackValue& left, const StackValue& right) {
+  if (left.type_ == StackType::kMissing || right.type_ == StackType::kMissing) {
+    return partial_ordering::unordered;
+  }
+  return left.text_ <=> right.text_;
+}
+
+bool holds(OpCode op, partial_ordering order) {
+  if (order == partial_ordering::unordered) {
+    return false;
+  }
+  switch (op) {
+    case OpCode::kEq:
+      return order == 0;
+    case OpCode::kNe:
+      return order != 0;
+    case OpCode::kLt:
+      return order < 0;
+    case OpCode::kLe:
+      return order <= 0;
+    case OpCode::kGt:
+      return order > 0;
+    case OpCode::kGe:
+      return order >= 0;
+    default:
+      return false;
+  }
+}
+
 StackValue boolean(bool truth) { return {StackType::kBool, {}, truth}; }
 
 StackValue convert_constant(const Constant& constant) { return {StackType::kText, constant.text_}; }
@@ -56,11 +87,15 @@ bool Vm::run_on_line(string_view line) {
       case OpCode::kPushConst:
         push(constants_[instruction.operand_]);
         break;
-      case OpCode::kEq: {
+      case OpCode::kEq:
+      case OpCode::kNe:
+      case OpCode::kLt:
+      case OpCode::kLe:
+      case OpCode::kGt:
+      case OpCode::kGe: {
         const StackValue right = pop();
         const StackValue left = pop();
-        push(boolean(left.type_ == StackType::kText && right.type_ == StackType::kText &&
-                     left.text_ == right.text_));
+        push(boolean(holds(instruction.op_, compare(left, right))));
         break;
       }
       case OpCode::kReturn:

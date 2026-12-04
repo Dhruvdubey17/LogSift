@@ -40,3 +40,28 @@ TEST_CASE("PUSH_CONST and EQ compare strings byte for byte") {
   CHECK_FALSE(matches(R"($1 == "ERROR")", "error disk full"));
   CHECK_FALSE(matches(R"($1 == "ERROR")", "ERRORS disk full"));
 }
+
+TEST_CASE("NE is true when two strings differ") {
+  CHECK(matches(R"($1 != "INFO")", "ERROR x"));
+  CHECK_FALSE(matches(R"($1 != "INFO")", "INFO x"));
+}
+
+TEST_CASE("LT, LE, GT and GE order strings by their bytes") {
+  CHECK(matches(R"($1 < "b")", "a"));
+  CHECK_FALSE(matches(R"($1 < "a")", "a"));
+  CHECK(matches(R"($1 <= "a")", "a"));
+  CHECK(matches(R"($1 > "a")", "b"));
+  CHECK_FALSE(matches(R"($1 > "b")", "b"));
+  CHECK(matches(R"($1 >= "b")", "b"));
+  // A prefix comes first, and bytes compare unsigned, so UTF-8 sorts after ASCII.
+  CHECK(matches(R"($1 < "ab")", "a"));
+  CHECK(matches(R"($1 > "z")", "\xC3\xA9"));
+}
+
+TEST_CASE("a field past the end of the line makes every comparison false") {
+  CHECK_FALSE(matches(R"($3 == "a")", "a b"));
+  CHECK_FALSE(matches(R"($3 != "a")", "a b"));
+  CHECK_FALSE(matches(R"($3 < "a")", "a b"));
+  CHECK_FALSE(matches(R"($3 >= "a")", "a b"));
+  CHECK_FALSE(matches(R"($1 == "")", ""));
+}
