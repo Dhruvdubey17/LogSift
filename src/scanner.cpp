@@ -1,13 +1,29 @@
 #include "scanner.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <ostream>
 #include <string_view>
+#include <vector>
 
 #include "program.h"
 #include "vm.h"
 
 using namespace std;
+
+vector<string_view> split_into_chunks(string_view bytes, size_t count) {
+  vector<string_view> chunks;
+  size_t start = 0;
+  for (size_t i = 1; i <= count && start < bytes.size(); ++i) {
+    // Aim for an equal share, then carry on to the end of the line it lands in.
+    const size_t target = max(start, bytes.size() * i / count);
+    const size_t newline = bytes.find('\n', target);
+    const size_t end = (i == count || newline == string_view::npos) ? bytes.size() : newline + 1;
+    chunks.push_back(bytes.substr(start, end - start));
+    start = end;
+  }
+  return chunks;
+}
 
 ScanResult scan(string_view text, const Program& program) {
   Vm vm(program);

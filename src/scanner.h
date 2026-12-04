@@ -2,6 +2,7 @@
 // or, when the query has an aggregation, its result.
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <ostream>
 #include <string_view>
@@ -14,6 +15,10 @@ struct ScanResult {
   std::vector<std::string_view> matches_;  // views into the bytes, without their newlines
   std::optional<Aggregator> aggregator_;   // set when the query has an aggregation
 };
+
+// Cuts the bytes into at most `count` chunks of about equal size. Each chunk but the last ends just
+// after a newline, so no line is split between chunks.
+std::vector<std::string_view> split_into_chunks(std::string_view bytes, std::size_t count);
 
 ScanResult scan(std::string_view text, const Program& program);
 

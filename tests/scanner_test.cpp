@@ -2,8 +2,11 @@
 
 #include <doctest.h>
 
+#include <cstddef>
 #include <sstream>
 #include <string>
+#include <string_view>
+#include <vector>
 
 #include "compiler.h"
 #include "golden.h"
@@ -25,6 +28,59 @@ string run_query(const string& query, const string& log) {
   }
 }
 
+// The chunks must rebuild the bytes exactly, and every chunk but the last must end in a newline,
+// so no line is ever split between two chunks.
+void check_chunks(string_view bytes, size_t count) {
+  INFO("bytes: ", bytes, " count: ", count);
+  const vector<string_view> chunks = split_into_chunks(bytes, count);
+  CHECK(chunks.size() <= count);
+  string rebuilt;
+  bool lines_whole = true;
+  for (size_t i = 0; i < chunks.size(); ++i) {
+    const bool is_last = i + 1 == chunks.size();
+    lines_whole = lines_whole && !chunks[i].empty() && (is_last || chunks[i].ends_with('\n'));
+    rebuilt += chunks[i];
+  }
+  CHECK(lines_whole);
+  CHECK(rebuilt == bytes);
+}
+
 }  // namespace
+
+TEST_CASE("split_into_chunks cuts only after a newline and loses no bytes") {
+  for (const string_view bytes : {"a\nbb\nccc\n", "a\nb", "\n\n\n", "one line without a newline"}) {
+    for (const size_t count : {1, 2, 3, 4, 8, 256}) {
+      check_chunks(bytes, count);
+    }
+  }
+}
+
+TEST_CASE("split_into_chunks gives no chunks for no bytes") {
+  CHECK(split_into_chunks("", 4).empty());
+}
+
+TEST_CASE("split_into_chunks makes chunks of about equal size") {
+  string bytes;
+  for (int i = 0; i < 100; ++i) {
+    bytes += "abcdefghi\n";
+  }
+  const vector<string_view> chunks = split_into_chunks(bytes, 4);
+  REQUIRE(chunks.size() == 4);
+  for (const string_view chunk : chunks) {
+    CHECK(chunk.size() >= 240);
+    CHECK(chunk.size() <= 260);
+  }
+}
+
+TEST_CASE("split_into_chunks keeps a line longer than a chunk whole") {
+  const string long_line(1000, 'x');
+  const string bytes = "a\n" + long_line + "\nb\n";
+  check_chunks(bytes, 8);
+  bool found = false;
+  for (const string_view chunk : split_into_chunks(bytes, 8)) {
+    found = found || chunk.find(long_line + "\n") != string_view::npos;
+  }
+  CHECK(found);
+}
 
 TEST_CASE("run golden files") { check_golden_runs("run", run_query); }
