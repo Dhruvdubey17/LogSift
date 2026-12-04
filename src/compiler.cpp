@@ -81,6 +81,8 @@ class Compiler {
         compile_short_circuit(expr, OpCode::kJumpIfTrue);
         return;
       case ExprKind::kNot:
+        compile_expr(*expr.left_);
+        emit(OpCode::kNot);
         return;
     }
   }
