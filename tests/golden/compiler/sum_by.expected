@@ -1,0 +1,6 @@
+0000  PUSH_FIELD 6
+0001  PUSH_CONST 0  ; 0
+0002  GE
+0003  RETURN
+max stack: 2
+aggregate: sum $6 by $5

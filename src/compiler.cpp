@@ -65,6 +65,7 @@ class Compiler {
   Program compile_query(const Query& query) {
     compile_expr(*query.filter_);
     emit(OpCode::kReturn);
+    program_.aggregation_ = query.aggregation_;
     return std::move(program_);
   }
 
