@@ -145,3 +145,21 @@ TEST_CASE("jumps nest the way the query groups") {
   CHECK_FALSE(matches(query, "a b c d"));
   CHECK_FALSE(matches(query, "x b c x"));
 }
+
+TEST_CASE("two fields compare as numbers when both are numbers") {
+  CHECK(matches("$1 < $2", "9 10"));
+  CHECK(matches("$1 == $2", "500 500.0"));
+  CHECK(matches("$1 > $2", "-1 -2"));
+}
+
+TEST_CASE("two fields compare as bytes when either isn't a number") {
+  CHECK(matches("$1 < $2", "a b"));
+  CHECK_FALSE(matches("$1 < $2", "b a"));
+  CHECK(matches("$1 < $2", "10 9x"));
+  CHECK(matches("$1 == $2", "ok ok"));
+}
+
+TEST_CASE("a query string compares as bytes even when it looks like a number") {
+  CHECK_FALSE(matches(R"($1 == "500.0")", "500"));
+  CHECK(matches(R"($1 < "9")", "10"));
+}

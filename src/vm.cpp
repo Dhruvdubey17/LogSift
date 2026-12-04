@@ -79,19 +79,30 @@ optional<double> as_number(const StackValue& value) {
   return read_number(value.text_);
 }
 
-// When either side is a number, both are read as numbers. A missing value, or text that isn't a
-// number, can't be ordered against anything, so every comparison with it is false.
+// Text that isn't a number can't be ordered against a number.
+partial_ordering compare_as_numbers(const StackValue& left, const StackValue& right) {
+  const optional<double> left_number = as_number(left);
+  const optional<double> right_number = as_number(right);
+  if (!left_number.has_value() || !right_number.has_value()) {
+    return partial_ordering::unordered;
+  }
+  return *left_number <=> *right_number;
+}
+
+// A missing value can't be ordered against anything, so every comparison with it is false.
 partial_ordering compare(const StackValue& left, const StackValue& right) {
   if (left.type_ == StackType::kMissing || right.type_ == StackType::kMissing) {
     return partial_ordering::unordered;
   }
   if (left.type_ == StackType::kNumber || right.type_ == StackType::kNumber) {
-    const optional<double> left_number = as_number(left);
-    const optional<double> right_number = as_number(right);
-    if (!left_number.has_value() || !right_number.has_value()) {
-      return partial_ordering::unordered;
+    return compare_as_numbers(left, right);
+  }
+  // Two values from the line compare the way awk compares them: as numbers when both are numbers.
+  if (left.type_ == StackType::kText && right.type_ == StackType::kText) {
+    const partial_ordering order = compare_as_numbers(left, right);
+    if (order != partial_ordering::unordered) {
+      return order;
     }
-    return *left_number <=> *right_number;
   }
   return left.text_ <=> right.text_;
 }
@@ -129,7 +140,7 @@ StackValue boolean(bool truth) { return {StackType::kBool, {}, 0, truth}; }
 
 StackValue convert_constant(const Constant& constant) {
   if (constant.kind_ != ValueKind::kNumber) {
-    return {StackType::kText, constant.text_};
+    return {StackType::kString, constant.text_};
   }
   // Only a number too large for a double fails here, and it then matches nothing.
   const optional<double> number = read_number(constant.text_);
