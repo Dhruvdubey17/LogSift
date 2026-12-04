@@ -7,9 +7,10 @@
 #include <vector>
 
 enum class TokenKind {
-  kField,   // $4
-  kString,  // "timeout"
-  kNumber,  // 500, -3 or 12.5
+  kField,      // $4
+  kString,     // "timeout"
+  kNumber,     // 500, -3 or 12.5
+  kTimestamp,  // 2026-12-01T00:00:00 or 2026-12-01 00:00:00
   kLine,
   kTime,
   kAnd,

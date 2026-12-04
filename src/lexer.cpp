@@ -40,6 +40,11 @@ constexpr array kOperators = {
     Operator{"|", TokenKind::kPipe},
 };
 
+// In a shape, '9' stands for any digit and every other character stands for itself.
+constexpr string_view kDateShape = "9999-99-99";
+constexpr string_view kTimestampShape = "9999-99-99T99:99:99";
+constexpr string_view kTimestampWithSpaceShape = "9999-99-99 99:99:99";
+
 int column_at(size_t pos) { return static_cast<int>(pos) + 1; }
 
 bool is_digit(char c) { return c >= '0' && c <= '9'; }
@@ -47,6 +52,19 @@ bool is_digit(char c) { return c >= '0' && c <= '9'; }
 bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
 
 bool is_space(char c) { return c == ' ' || c == '\t'; }
+
+bool starts_with_shape(string_view text, string_view shape) {
+  if (text.size() < shape.size()) {
+    return false;
+  }
+  for (size_t i = 0; i < shape.size(); ++i) {
+    const bool matches = shape[i] == '9' ? is_digit(text[i]) : text[i] == shape[i];
+    if (!matches) {
+      return false;
+    }
+  }
+  return true;
+}
 
 void skip_digits(string_view query, size_t& pos) {
   while (pos < query.size() && is_digit(query[pos])) {
@@ -64,6 +82,19 @@ Token read_field(string_view query, size_t& pos) {
     throw QueryError{"expected a field number after '$'", column_at(start)};
   }
   return {TokenKind::kField, string(query.substr(start, pos - start)), column_at(start)};
+}
+
+// shortcut: only the shape is checked, so 2026-13-45 gets through. Check the date itself once
+// timestamps are converted to seconds.
+Token read_timestamp(string_view query, size_t& pos) {
+  const size_t start = pos;
+  const string_view rest = query.substr(pos);
+  if (!starts_with_shape(rest, kTimestampShape) &&
+      !starts_with_shape(rest, kTimestampWithSpaceShape)) {
+    throw QueryError{"expected a time like T00:00:00 after the date", column_at(start)};
+  }
+  pos += kTimestampShape.size();
+  return {TokenKind::kTimestamp, string(rest.substr(0, kTimestampShape.size())), column_at(start)};
 }
 
 // An optional minus, digits, and an optional fraction: 500, -3, 12.5.
@@ -158,6 +189,9 @@ Token read_token(string_view query, size_t& pos) {
   }
   if (query[pos] == '"') {
     return read_string(query, pos);
+  }
+  if (starts_with_shape(query.substr(pos), kDateShape)) {
+    return read_timestamp(query, pos);
   }
   if (is_digit(query[pos]) || query[pos] == '-') {
     return read_number(query, pos);

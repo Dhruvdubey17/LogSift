@@ -21,6 +21,8 @@ string_view kind_name(TokenKind kind) {
       return "STRING";
     case TokenKind::kNumber:
       return "NUMBER";
+    case TokenKind::kTimestamp:
+      return "TIMESTAMP";
     case TokenKind::kLine:
       return "LINE";
     case TokenKind::kTime:
