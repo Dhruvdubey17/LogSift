@@ -94,14 +94,22 @@ add_test(NAME run_rejects_zero_threads
 set_tests_properties(run_rejects_zero_threads PROPERTIES PASS_REGULAR_EXPRESSION
   "error: --threads needs a whole number of at least 1")
 
-add_executable(query_fuzzer tests/fuzz/query_fuzzer.cpp)
-target_link_libraries(query_fuzzer PRIVATE logsift_core)
-if(LOGSIFT_FUZZ)
-  target_link_options(query_fuzzer PRIVATE -fsanitize=fuzzer)
-else()
-  target_sources(query_fuzzer PRIVATE tests/fuzz/replay_main.cpp)
-endif()
+# A fuzz target is one file in tests/fuzz/, linked with libFuzzer or with the replay main.
+function(add_fuzz_target name)
+  add_executable(${name} tests/fuzz/${name}.cpp)
+  target_link_libraries(${name} PRIVATE logsift_core)
+  if(LOGSIFT_FUZZ)
+    target_link_options(${name} PRIVATE -fsanitize=fuzzer)
+  else()
+    target_sources(${name} PRIVATE tests/fuzz/replay_main.cpp)
+  endif()
+endfunction()
+add_fuzz_target(query_fuzzer)
+add_fuzz_target(log_fuzzer)
 
-# Fuzz targets, replayed on saved inputs: every golden query must end in a Program or a QueryError.
+# The fuzz targets replayed on saved inputs: every golden query must end in a Program or a
+# QueryError, and every golden log must scan the same at 1 and 3 threads.
 file(GLOB golden_queries CONFIGURE_DEPENDS tests/golden/*/*.query)
 add_test(NAME query_fuzzer_replays_golden_queries COMMAND query_fuzzer ${golden_queries})
+file(GLOB golden_logs CONFIGURE_DEPENDS tests/golden/run/*.log)
+add_test(NAME log_fuzzer_replays_golden_logs COMMAND log_fuzzer ${golden_logs})
