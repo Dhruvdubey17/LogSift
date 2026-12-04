@@ -40,7 +40,6 @@ constexpr array kOperators = {
     Operator{"|", TokenKind::kPipe},
 };
 
-// In a shape, '9' stands for any digit and every other character stands for itself.
 constexpr string_view kDateShape = "9999-99-99";
 constexpr string_view kTimestampShape = "9999-99-99T99:99:99";
 constexpr string_view kTimestampWithSpaceShape = "9999-99-99 99:99:99";
@@ -53,6 +52,7 @@ bool is_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 
 bool is_space(char c) { return c == ' ' || c == '\t'; }
 
+// In a shape, '9' stands for any digit and every other character stands for itself.
 bool starts_with_shape(string_view text, string_view shape) {
   if (text.size() < shape.size()) {
     return false;
@@ -68,6 +68,12 @@ bool starts_with_shape(string_view text, string_view shape) {
 
 void skip_digits(string_view query, size_t& pos) {
   while (pos < query.size() && is_digit(query[pos])) {
+    ++pos;
+  }
+}
+
+void skip_spaces(string_view query, size_t& pos) {
+  while (pos < query.size() && is_space(query[pos])) {
     ++pos;
   }
 }
@@ -207,14 +213,10 @@ Token read_token(string_view query, size_t& pos) {
 vector<Token> tokenize(string_view query) {
   vector<Token> tokens;
   size_t pos = 0;
-  while (true) {
-    while (pos < query.size() && is_space(query[pos])) {
-      ++pos;
-    }
-    if (pos == query.size()) {
-      break;
-    }
+  skip_spaces(query, pos);
+  while (pos < query.size()) {
     tokens.push_back(read_token(query, pos));
+    skip_spaces(query, pos);
   }
   tokens.push_back({TokenKind::kEnd, "", column_at(pos)});
   return tokens;
