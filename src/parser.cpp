@@ -42,6 +42,37 @@ int field_number(const Token& token) {
   return number;
 }
 
+bool is_text(const Value& value) {
+  return value.kind_ == ValueKind::kField || value.kind_ == ValueKind::kLine ||
+         value.kind_ == ValueKind::kString;
+}
+
+bool is_time(const Value& value) {
+  return value.kind_ == ValueKind::kTime || value.kind_ == ValueKind::kTimestamp;
+}
+
+// time and timestamps compare only with each other, and contains needs text on its left. The
+// error points at the value that doesn't fit.
+void check_types(const Comparison& comparison) {
+  const Value& left = comparison.left_;
+  const Value& right = comparison.right_;
+  if (comparison.op_ == CompareOp::kContains) {
+    if (!is_text(left)) {
+      throw QueryError{"contains needs a field, line or string on its left", left.column_};
+    }
+    return;
+  }
+  if (is_time(left) == is_time(right)) {
+    return;
+  }
+  const Value& time_side = is_time(left) ? left : right;
+  const Value& other_side = is_time(left) ? right : left;
+  const string message = time_side.kind_ == ValueKind::kTime
+                             ? "time can only be compared with a timestamp"
+                             : "a timestamp can only be compared with time";
+  throw QueryError{message, other_side.column_};
+}
+
 // How a token is shown in an error message: as it was written, in single quotes.
 string spelling(const Token& token) {
   const string text = token.kind_ == TokenKind::kString ? quote(token.text_) : token.text_;
@@ -128,6 +159,7 @@ class Parser {
       comparison.op_ = parse_compare_op();
     }
     comparison.right_ = parse_value();
+    check_types(comparison);
     auto expr = make_unique<Expr>();
     expr->kind_ = ExprKind::kComparison;
     expr->comparison_ = std::move(comparison);
