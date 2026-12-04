@@ -3,6 +3,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -35,8 +36,17 @@ struct Expr {
   std::unique_ptr<Expr> right_;  // kAnd, kOr
 };
 
+enum class AggregateKind { kCount, kSum, kMin, kMax };
+
+struct Aggregation {
+  AggregateKind kind_;
+  int field_;     // sum, min and max: the field they read; 0 for count
+  int group_by_;  // the field after 'by', or 0 when there's no 'by'
+};
+
 struct Query {
   std::unique_ptr<Expr> filter_;
+  std::optional<Aggregation> aggregation_;  // empty when there's no '|'
 };
 
 Query parse(const std::vector<Token>& tokens);

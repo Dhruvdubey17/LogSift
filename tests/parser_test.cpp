@@ -68,13 +68,42 @@ string dump_expr(const Expr& expr) {
   return "?";
 }
 
+string_view aggregate_name(AggregateKind kind) {
+  switch (kind) {
+    case AggregateKind::kCount:
+      return "count";
+    case AggregateKind::kSum:
+      return "sum";
+    case AggregateKind::kMin:
+      return "min";
+    case AggregateKind::kMax:
+      return "max";
+  }
+  return "?";
+}
+
+string dump_aggregation(const Aggregation& aggregation) {
+  string dump = "| " + string(aggregate_name(aggregation.kind_));
+  if (aggregation.field_ != 0) {
+    dump += " $" + to_string(aggregation.field_);
+  }
+  if (aggregation.group_by_ != 0) {
+    dump += " by $" + to_string(aggregation.group_by_);
+  }
+  return dump + "\n";
+}
+
 string run_parser(const string& query) {
   try {
     const Query parsed = parse(tokenize(query));
     if (parsed.filter_ == nullptr) {
       return "no filter\n";
     }
-    return dump_expr(*parsed.filter_) + "\n";
+    string dump = dump_expr(*parsed.filter_) + "\n";
+    if (parsed.aggregation_.has_value()) {
+      dump += dump_aggregation(*parsed.aggregation_);
+    }
+    return dump;
   } catch (const QueryError& error) {
     return error_line(error);
   }

@@ -36,14 +36,17 @@ class Parser {
  public:
   explicit Parser(const vector<Token>& tokens) : tokens_(tokens) {}
 
-  // query := filter
+  // query := filter ( '|' aggregation )?
   // filter := or_expr
   Query parse_query() {
     Query query;
     query.filter_ = parse_or();
-    if (peek().kind_ != TokenKind::kEnd) {
-      fail_expected("'and', 'or', '|' or the end of the query");
+    if (!accept(TokenKind::kPipe)) {
+      expect_end("'and', 'or', '|' or the end of the query");
+      return query;
     }
+    query.aggregation_ = parse_aggregation();
+    expect_end("the end of the query");
     return query;
   }
 
@@ -167,6 +170,46 @@ class Parser {
     }
   }
 
+  // aggregation := 'count' ( 'by' FIELD )?
+  //              | ( 'sum' | 'min' | 'max' ) FIELD ( 'by' FIELD )?
+  Aggregation parse_aggregation() {
+    Aggregation aggregation{parse_aggregate_kind(), 0, 0};
+    if (aggregation.kind_ != AggregateKind::kCount) {
+      aggregation.field_ = parse_field();
+    }
+    if (accept(TokenKind::kBy)) {
+      aggregation.group_by_ = parse_field();
+    }
+    return aggregation;
+  }
+
+  AggregateKind parse_aggregate_kind() {
+    switch (peek().kind_) {
+      case TokenKind::kCount:
+        advance();
+        return AggregateKind::kCount;
+      case TokenKind::kSum:
+        advance();
+        return AggregateKind::kSum;
+      case TokenKind::kMin:
+        advance();
+        return AggregateKind::kMin;
+      case TokenKind::kMax:
+        advance();
+        return AggregateKind::kMax;
+      default:
+        fail_expected("count, sum, min or max");
+    }
+  }
+
+  // A field where nothing else fits: after sum, min, max and by.
+  int parse_field() {
+    if (peek().kind_ != TokenKind::kField) {
+      fail_expected("a field");
+    }
+    return parse_value().field_;
+  }
+
   [[nodiscard]] const Token& peek() const { return tokens_[next_]; }
 
   void advance() { ++next_; }
@@ -178,6 +221,12 @@ class Parser {
     }
     advance();
     return true;
+  }
+
+  void expect_end(const string& what) const {
+    if (peek().kind_ != TokenKind::kEnd) {
+      fail_expected(what);
+    }
   }
 
   // Called just after reading a '(' or a 'not'.
