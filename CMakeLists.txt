@@ -61,3 +61,25 @@ set_tests_properties(explain_prints_bytecode PROPERTIES
 add_test(NAME explain_reports_a_bad_query COMMAND logsift --explain [=[$6 >= and $4 == "ERROR"]=])
 set_tests_properties(explain_reports_a_bad_query PROPERTIES
   PASS_REGULAR_EXPRESSION "error: expected a value after '>=' at column 7")
+
+# Searching a file: the bytes come through MappedFile and the scan runs on worker threads.
+add_test(NAME run_prints_matching_lines
+  COMMAND logsift [=[$4 == "ERROR" and $6 >= 500]=] tests/golden/run/error_and_slow.log
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(run_prints_matching_lines PROPERTIES PASS_REGULAR_EXPRESSION
+  "^2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db\n2026-12-01 10:00:04 web1 ERROR auth 1500 timeout reading token\n$")
+add_test(NAME run_with_threads
+  COMMAND logsift --threads 3 [=[$4 == "ERROR" | count by $5]=] tests/golden/run/count_by.log
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(run_with_threads PROPERTIES PASS_REGULAR_EXPRESSION
+  "^auth 1\npayments 2\nsearch 1\n$")
+add_test(NAME run_reports_a_missing_file
+  COMMAND logsift [=[line contains "x"]=] tests/golden/run/no_such_file.log
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(run_reports_a_missing_file PROPERTIES PASS_REGULAR_EXPRESSION
+  "error: can't open tests/golden/run/no_such_file.log: No such file or directory")
+add_test(NAME run_rejects_zero_threads
+  COMMAND logsift --threads 0 [=[line contains "x"]=] tests/golden/run/empty_log.log
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+set_tests_properties(run_rejects_zero_threads PROPERTIES PASS_REGULAR_EXPRESSION
+  "error: --threads needs a whole number of at least 1")
