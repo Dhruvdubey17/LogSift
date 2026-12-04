@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "query_error.h"
+#include "timestamp.h"
 
 using namespace std;
 
@@ -90,8 +91,6 @@ Token read_field(string_view query, size_t& pos) {
   return {TokenKind::kField, string(query.substr(start, pos - start)), column_at(start)};
 }
 
-// shortcut: only the shape is checked, so 2026-13-45 gets through. Check the date itself once
-// timestamps are converted to seconds.
 Token read_timestamp(string_view query, size_t& pos) {
   const size_t start = pos;
   const string_view rest = query.substr(pos);
@@ -99,8 +98,12 @@ Token read_timestamp(string_view query, size_t& pos) {
       !starts_with_shape(rest, kTimestampWithSpaceShape)) {
     throw QueryError{"expected a time like T00:00:00 after the date", column_at(start)};
   }
+  const string text(rest.substr(0, kTimestampShape.size()));
+  if (!utc_seconds(text).has_value()) {
+    throw QueryError{"there is no date and time " + text, column_at(start)};
+  }
   pos += kTimestampShape.size();
-  return {TokenKind::kTimestamp, string(rest.substr(0, kTimestampShape.size())), column_at(start)};
+  return {TokenKind::kTimestamp, text, column_at(start)};
 }
 
 // An optional minus, digits, and an optional fraction: 500, -3, 12.5.
