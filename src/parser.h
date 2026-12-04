@@ -17,7 +17,7 @@ struct Value {
   int column_;
 };
 
-enum class CompareOp { kEq, kNe, kLt, kLe, kGt, kGe };
+enum class CompareOp { kEq, kNe, kLt, kLe, kGt, kGe, kContains };
 
 struct Comparison {
   Value left_;

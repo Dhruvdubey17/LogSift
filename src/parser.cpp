@@ -35,11 +35,18 @@ class Parser {
   }
 
  private:
-  // comparison := value compare_op value
+  // comparison := value ( compare_op value | 'contains' STRING )
   unique_ptr<Expr> parse_comparison() {
     Comparison comparison;
     comparison.left_ = parse_value();
-    comparison.op_ = parse_compare_op();
+    if (accept(TokenKind::kContains)) {
+      if (peek().kind_ != TokenKind::kString) {
+        fail_expected("a string");
+      }
+      comparison.op_ = CompareOp::kContains;
+    } else {
+      comparison.op_ = parse_compare_op();
+    }
     comparison.right_ = parse_value();
     return make_unique<Expr>(Expr{ExprKind::kComparison, std::move(comparison)});
   }
@@ -100,6 +107,15 @@ class Parser {
   [[nodiscard]] const Token& peek() const { return tokens_[next_]; }
 
   void advance() { ++next_; }
+
+  // Reads the next token only if it's of this kind.
+  bool accept(TokenKind kind) {
+    if (peek().kind_ != kind) {
+      return false;
+    }
+    advance();
+    return true;
+  }
 
   // The error points at the next token, and names the token before it when there is one.
   [[noreturn]] void fail_expected(const string& what) const {

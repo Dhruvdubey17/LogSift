@@ -44,6 +44,8 @@ string_view op_name(CompareOp op) {
       return ">";
     case CompareOp::kGe:
       return ">=";
+    case CompareOp::kContains:
+      return "contains";
   }
   return "?";
 }
