@@ -17,4 +17,6 @@ options:
 examples:
   logsift '$4 == "ERROR" and $6 >= 500' app.log
   logsift '$4 == "ERROR" | count by $5' app.log
+
+Exits with 0 when a line matched, 1 when none did, and 2 on any error.
 exit: 2

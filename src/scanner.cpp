@@ -41,6 +41,7 @@ ScanResult scan_chunk(string_view chunk, const Program& program) {
     }
     const string_view line = chunk.substr(start, end - start);
     if (vm.run_on_line(line)) {
+      ++result.matched_lines_;
       if (result.aggregator_.has_value()) {
         result.aggregator_->add_line(line);
       } else {
@@ -60,6 +61,7 @@ ScanResult merge_in_order(const vector<ScanResult>& results, const Program& prog
       merged.aggregator_->merge(*result.aggregator_);
     }
     merged.matches_.insert(merged.matches_.end(), result.matches_.begin(), result.matches_.end());
+    merged.matched_lines_ += result.matched_lines_;
   }
   return merged;
 }

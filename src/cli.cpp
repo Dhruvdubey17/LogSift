@@ -42,6 +42,8 @@ options:
 examples:
   logsift '$4 == "ERROR" and $6 >= 500' app.log
   logsift '$4 == "ERROR" | count by $5' app.log
+
+Exits with 0 when a line matched, 1 when none did, and 2 on any error.
 )";
 
 constexpr string_view kThreadsEquals = "--threads=";
@@ -128,16 +130,19 @@ optional<Program> compile_query(string_view query) {
 
 // Matching lines print file by file as each scan ends, while the file is still mapped. With more
 // than one file, each line starts with its file's path, as grep does. An aggregation merges every
-// file's totals in file order and prints once at the end.
+// file's totals in file order and prints once at the end. Exits as grep does: 0 when a line
+// matched, 1 when none did, even when an aggregation prints something such as a count of 0.
 int search_files(const Program& program, const Options& options) {
   optional<Aggregator> all_files;
   if (program.aggregation_.has_value()) {
     all_files.emplace(*program.aggregation_);
   }
   const bool name_files = options.files_.size() > 1;
+  size_t matched_lines = 0;
   for (const string& path : options.files_) {
     const MappedFile file(path);
     const ScanResult result = scan(file.bytes(), program, options.threads_);
+    matched_lines += result.matched_lines_;
     if (all_files.has_value() && result.aggregator_.has_value()) {
       all_files->merge(*result.aggregator_);
     }
@@ -151,7 +156,7 @@ int search_files(const Program& program, const Options& options) {
   if (all_files.has_value()) {
     cout << all_files->result();
   }
-  return 0;
+  return matched_lines > 0 ? 0 : 1;
 }
 
 int run(const Options& options) {

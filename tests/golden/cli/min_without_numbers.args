@@ -1,0 +1,2 @@
+$4 == "ERROR" | min $7
+tests/golden/cli/web1.log

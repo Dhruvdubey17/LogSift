@@ -107,3 +107,15 @@ TEST_CASE("a sum of fractions comes out the same at every thread count") {
     CHECK(run_query("$1 == \"x\" | sum $2", log, threads) == one_thread);
   }
 }
+
+// The exit code depends on it, and an aggregation like min can print nothing though lines matched.
+TEST_CASE("scan counts the lines the filter matched, with or without an aggregation") {
+  const string log = "a 1\nb x\na y\n";
+  for (const int threads : {1, 3}) {
+    INFO("threads: ", threads);
+    CHECK(scan(log, compile(parse(tokenize(R"($1 == "a")"))), threads).matched_lines_ == 2);
+    CHECK(scan(log, compile(parse(tokenize(R"($1 == "a" | min $2)"))), threads).matched_lines_ ==
+          2);
+    CHECK(scan(log, compile(parse(tokenize(R"($1 == "c" | count)"))), threads).matched_lines_ == 0);
+  }
+}

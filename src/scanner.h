@@ -15,6 +15,7 @@
 struct ScanResult {
   std::vector<std::string_view> matches_;  // views into the bytes, without their newlines
   std::optional<Aggregator> aggregator_;   // set when the query has an aggregation
+  std::size_t matched_lines_ = 0;          // lines the filter matched, aggregation or not
 };
 
 // Cuts the bytes into at most `count` chunks of about equal size. Each chunk but the last ends just
