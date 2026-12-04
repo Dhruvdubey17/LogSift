@@ -35,3 +35,14 @@ add_executable(logsift_tests
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
 # Golden files are found by paths relative to the repo root.
 add_test(NAME logsift_tests COMMAND logsift_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_executable(logsift src/main.cpp)
+target_link_libraries(logsift PRIVATE logsift_core)
+
+# The binary itself, run the way a user runs it.
+add_test(NAME explain_prints_bytecode COMMAND logsift --explain [=[$4 == "ERROR"]=])
+set_tests_properties(explain_prints_bytecode PROPERTIES
+  PASS_REGULAR_EXPRESSION "0000  PUSH_FIELD 4\n0001  PUSH_CONST 0  ; \"ERROR\"\n0002  EQ")
+add_test(NAME explain_reports_a_bad_query COMMAND logsift --explain [=[$6 >= and $4 == "ERROR"]=])
+set_tests_properties(explain_reports_a_bad_query PROPERTIES
+  PASS_REGULAR_EXPRESSION "error: expected a value after '>=' at column 7")
