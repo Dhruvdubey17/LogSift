@@ -1,0 +1,3 @@
+$4 == "INFO"
+tests/golden/cli
+tests/golden/cli/web2.log

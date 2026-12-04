@@ -1,0 +1,5 @@
+stdout:
+3
+stderr:
+error: can't open tests/golden/cli/no_such_file.log: No such file or directory
+exit: 2

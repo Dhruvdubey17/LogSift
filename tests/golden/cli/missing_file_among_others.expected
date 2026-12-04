@@ -1,0 +1,7 @@
+stdout:
+tests/golden/cli/web1.log:2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db
+tests/golden/cli/web1.log:2026-12-01 10:00:02 web1 ERROR auth 80 bad token
+tests/golden/cli/web2.log:2026-12-01 10:00:03 web2 ERROR payments 700 timeout talking to db
+stderr:
+error: can't open tests/golden/cli/no_such_file.log: No such file or directory
+exit: 2

@@ -128,33 +128,50 @@ optional<Program> compile_query(string_view query) {
   }
 }
 
-// Matching lines print file by file as each scan ends, while the file is still mapped. With more
-// than one file, each line starts with its file's path, as grep does. An aggregation merges every
-// file's totals in file order and prints once at the end. Exits as grep does: 0 when a line
-// matched, 1 when none did, even when an aggregation prints something such as a count of 0.
+// Prints the file's matching lines while it's still mapped, or adds its totals to `all_files`, and
+// gives back how many lines matched. With more than one file, each line starts with its path, as
+// grep does.
+size_t search_file(const string& path, const Program& program, const Options& options,
+                   optional<Aggregator>& all_files) {
+  const MappedFile file(path);
+  const ScanResult result = scan(file.bytes(), program, options.threads_);
+  if (all_files.has_value() && result.aggregator_.has_value()) {
+    all_files->merge(*result.aggregator_);
+  }
+  const bool name_files = options.files_.size() > 1;
+  for (const string_view line : result.matches_) {
+    if (name_files) {
+      cout << path << ':';
+    }
+    cout << line << '\n';
+  }
+  return result.matched_lines_;
+}
+
+// Searches the files in order. A file that can't be read is reported and the rest are still
+// searched. An aggregation merges every file's totals in file order and prints once at the end.
+// Exits as grep does: 2 on any error, else 0 when a line matched and 1 when none did, even when
+// an aggregation prints something such as a count of 0.
 int search_files(const Program& program, const Options& options) {
   optional<Aggregator> all_files;
   if (program.aggregation_.has_value()) {
     all_files.emplace(*program.aggregation_);
   }
-  const bool name_files = options.files_.size() > 1;
   size_t matched_lines = 0;
+  bool failed = false;
   for (const string& path : options.files_) {
-    const MappedFile file(path);
-    const ScanResult result = scan(file.bytes(), program, options.threads_);
-    matched_lines += result.matched_lines_;
-    if (all_files.has_value() && result.aggregator_.has_value()) {
-      all_files->merge(*result.aggregator_);
-    }
-    for (const string_view line : result.matches_) {
-      if (name_files) {
-        cout << path << ':';
-      }
-      cout << line << '\n';
+    try {
+      matched_lines += search_file(path, program, options, all_files);
+    } catch (const exception& error) {
+      cerr << "error: " << error.what() << '\n';
+      failed = true;
     }
   }
   if (all_files.has_value()) {
     cout << all_files->result();
+  }
+  if (failed) {
+    return 2;
   }
   return matched_lines > 0 ? 0 : 1;
 }
@@ -184,7 +201,7 @@ int run_cli(int argc, const char* const* argv) {
     cerr << "error: " << error.message_ << "\n\n" << kUsage;
     return 2;
   } catch (const exception& error) {
-    // Anything else, such as a bad --threads or a file that can't be read, ends here.
+    // Anything else, such as a bad --threads, ends here.
     cerr << "error: " << error.what() << '\n';
     return 2;
   }

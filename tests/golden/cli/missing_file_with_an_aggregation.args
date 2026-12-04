@@ -1,0 +1,4 @@
+$4 == "ERROR" | count
+tests/golden/cli/web1.log
+tests/golden/cli/no_such_file.log
+tests/golden/cli/web2.log

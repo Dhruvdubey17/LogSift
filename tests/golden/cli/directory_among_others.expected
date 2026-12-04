@@ -1,0 +1,5 @@
+stdout:
+tests/golden/cli/web2.log:2026-12-01 10:00:04 web2 INFO search 30 query ok
+stderr:
+error: tests/golden/cli is a directory
+exit: 2
