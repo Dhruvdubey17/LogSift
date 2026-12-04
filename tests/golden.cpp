@@ -43,10 +43,10 @@ string without_final_newline(string text) {
   return text;
 }
 
-}  // namespace
-
-void check_golden_queries(const string& stage,
-                          const function<string(const string& query)>& run_stage) {
+// Calls run_query on each .query file in the stage's folder and compares what it gives back with
+// the .expected file next to it.
+void check_golden_files(const string& stage,
+                        const function<string(const fs::path& query)>& run_query) {
   // CTest runs the tests from the repo root (see CMakeLists.txt), so this path is relative to it.
   const fs::path folder = fs::path("tests/golden") / stage;
   vector<fs::path> queries;
@@ -61,7 +61,7 @@ void check_golden_queries(const string& stage,
   for (const fs::path& query : queries) {
     fs::path expected = query;
     expected.replace_extension(".expected");
-    const string actual = run_stage(without_final_newline(read_file(query)));
+    const string actual = run_query(query);
     if (update_requested()) {
       write_file(expected, actual);
       continue;
@@ -69,6 +69,24 @@ void check_golden_queries(const string& stage,
     INFO("golden file: ", expected.string());
     CHECK(actual == read_file(expected));
   }
+}
+
+}  // namespace
+
+void check_golden_queries(const string& stage,
+                          const function<string(const string& query)>& run_stage) {
+  check_golden_files(stage, [&](const fs::path& query) {
+    return run_stage(without_final_newline(read_file(query)));
+  });
+}
+
+void check_golden_runs(const string& stage,
+                       const function<string(const string& query, const string& log)>& run) {
+  check_golden_files(stage, [&](const fs::path& query) {
+    fs::path log = query;
+    log.replace_extension(".log");
+    return run(without_final_newline(read_file(query)), read_file(log));
+  });
 }
 
 string error_line(const QueryError& error) {

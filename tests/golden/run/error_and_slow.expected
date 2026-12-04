@@ -1,0 +1,2 @@
+2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db
+2026-12-01 10:00:04 web1 ERROR auth 1500 timeout reading token

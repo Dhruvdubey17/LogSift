@@ -22,6 +22,7 @@ add_library(logsift_core
   src/compiler.cpp
   src/disassembler.cpp
   src/vm.cpp
+  src/scanner.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
 
@@ -33,6 +34,7 @@ add_executable(logsift_tests
   tests/compiler_test.cpp
   tests/disassembler_test.cpp
   tests/vm_test.cpp
+  tests/scanner_test.cpp
 )
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
 # Golden files are found by paths relative to the repo root.

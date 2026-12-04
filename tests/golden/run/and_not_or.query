@@ -1,0 +1,1 @@
+$5 == "search" and not ($4 == "DEBUG" or $6 < 100)
