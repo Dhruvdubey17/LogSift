@@ -17,6 +17,8 @@ string_view kind_name(TokenKind kind) {
   switch (kind) {
     case TokenKind::kField:
       return "FIELD";
+    case TokenKind::kString:
+      return "STRING";
     case TokenKind::kLine:
       return "LINE";
     case TokenKind::kTime:
@@ -69,7 +71,9 @@ string dump_tokens(const vector<Token>& tokens) {
   for (const Token& token : tokens) {
     dump += to_string(token.column_) + ' ';
     dump += kind_name(token.kind_);
-    if (!token.text_.empty()) {
+    if (token.kind_ == TokenKind::kString) {
+      dump += ' ' + quote(token.text_);
+    } else if (!token.text_.empty()) {
       dump += ' ' + token.text_;
     }
     dump += '\n';

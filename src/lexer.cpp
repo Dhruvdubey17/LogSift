@@ -62,6 +62,47 @@ Token read_field(string_view query, size_t& pos) {
   return {TokenKind::kField, string(query.substr(start, pos - start)), column_at(start)};
 }
 
+// Reads a backslash and the character after it, and gives back the character the pair stands for.
+char read_escape(string_view query, size_t& pos, size_t string_start) {
+  const size_t backslash = pos;
+  ++pos;
+  if (pos == query.size()) {
+    throw QueryError{"unterminated string", column_at(string_start)};
+  }
+  const char escaped = query[pos];
+  ++pos;
+  switch (escaped) {
+    case '"':
+    case '\\':
+      return escaped;
+    case 't':
+      return '\t';
+    case 'n':
+      return '\n';
+    default:
+      throw QueryError{"unknown escape '\\" + string(1, escaped) + "'", column_at(backslash)};
+  }
+}
+
+Token read_string(string_view query, size_t& pos) {
+  const size_t start = pos;
+  ++pos;  // the opening quote
+  string contents;
+  while (pos < query.size() && query[pos] != '"') {
+    if (query[pos] == '\\') {
+      contents += read_escape(query, pos, start);
+    } else {
+      contents += query[pos];
+      ++pos;
+    }
+  }
+  if (pos == query.size()) {
+    throw QueryError{"unterminated string", column_at(start)};
+  }
+  ++pos;  // the closing quote
+  return {TokenKind::kString, contents, column_at(start)};
+}
+
 // A word is a letter or underscore followed by letters, digits and underscores. Only keywords are
 // allowed, so any other word is an error.
 Token read_word(string_view query, size_t& pos) {
@@ -93,6 +134,9 @@ Token read_token(string_view query, size_t& pos) {
   if (query[pos] == '$') {
     return read_field(query, pos);
   }
+  if (query[pos] == '"') {
+    return read_string(query, pos);
+  }
   if (is_letter(query[pos])) {
     return read_word(query, pos);
   }
@@ -115,4 +159,29 @@ vector<Token> tokenize(string_view query) {
   }
   tokens.push_back({TokenKind::kEnd, "", column_at(pos)});
   return tokens;
+}
+
+// The reverse of read_string and read_escape.
+string quote(string_view text) {
+  string quoted = "\"";
+  for (const char c : text) {
+    switch (c) {
+      case '"':
+        quoted += "\\\"";
+        break;
+      case '\\':
+        quoted += "\\\\";
+        break;
+      case '\t':
+        quoted += "\\t";
+        break;
+      case '\n':
+        quoted += "\\n";
+        break;
+      default:
+        quoted += c;
+    }
+  }
+  quoted += '"';
+  return quoted;
 }

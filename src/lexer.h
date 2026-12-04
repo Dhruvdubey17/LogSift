@@ -7,7 +7,8 @@
 #include <vector>
 
 enum class TokenKind {
-  kField,  // $4
+  kField,   // $4
+  kString,  // "timeout"
   kLine,
   kTime,
   kAnd,
@@ -33,8 +34,12 @@ enum class TokenKind {
 
 struct Token {
   TokenKind kind_;
-  std::string text_;  // the token as written
-  int column_;        // 1-based
+  // The token as written, except that a string holds its contents with escapes resolved.
+  std::string text_;
+  int column_;  // 1-based
 };
 
 std::vector<Token> tokenize(std::string_view query);
+
+// Writes text as a query string literal: in double quotes, with escapes.
+std::string quote(std::string_view text);
