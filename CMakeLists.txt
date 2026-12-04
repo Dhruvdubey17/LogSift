@@ -17,6 +17,7 @@ target_include_directories(doctest SYSTEM INTERFACE third_party/doctest)
 
 # Each stage of the query pipeline, in the order the data flows.
 add_library(logsift_core
+  src/timestamp.cpp
   src/lexer.cpp
   src/parser.cpp
   src/compiler.cpp
@@ -29,6 +30,7 @@ target_include_directories(logsift_core PUBLIC src)
 add_executable(logsift_tests
   tests/doctest_main.cpp
   tests/golden.cpp
+  tests/timestamp_test.cpp
   tests/lexer_test.cpp
   tests/parser_test.cpp
   tests/compiler_test.cpp
