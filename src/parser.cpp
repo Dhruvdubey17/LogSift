@@ -20,11 +20,26 @@ namespace {
 // the stack. Real queries come nowhere near it.
 constexpr int kMaxNesting = 100;
 
-unique_ptr<Expr> join(ExprKind kind, unique_ptr<Expr> left, unique_ptr<Expr> right) {
+unique_ptr<Expr> make_comparison(Comparison comparison) {
+  auto expr = make_unique<Expr>();
+  expr->kind_ = ExprKind::kComparison;
+  expr->comparison_ = std::move(comparison);
+  return expr;
+}
+
+// For kAnd and kOr.
+unique_ptr<Expr> make_binary(ExprKind kind, unique_ptr<Expr> left, unique_ptr<Expr> right) {
   auto expr = make_unique<Expr>();
   expr->kind_ = kind;
   expr->left_ = std::move(left);
   expr->right_ = std::move(right);
+  return expr;
+}
+
+unique_ptr<Expr> make_not(unique_ptr<Expr> operand) {
+  auto expr = make_unique<Expr>();
+  expr->kind_ = ExprKind::kNot;
+  expr->left_ = std::move(operand);
   return expr;
 }
 
@@ -104,7 +119,7 @@ class Parser {
     unique_ptr<Expr> expr = parse_and();
     while (accept(TokenKind::kOr)) {
       unique_ptr<Expr> right = parse_and();
-      expr = join(ExprKind::kOr, std::move(expr), std::move(right));
+      expr = make_binary(ExprKind::kOr, std::move(expr), std::move(right));
     }
     return expr;
   }
@@ -114,7 +129,7 @@ class Parser {
     unique_ptr<Expr> expr = parse_not();
     while (accept(TokenKind::kAnd)) {
       unique_ptr<Expr> right = parse_not();
-      expr = join(ExprKind::kAnd, std::move(expr), std::move(right));
+      expr = make_binary(ExprKind::kAnd, std::move(expr), std::move(right));
     }
     return expr;
   }
@@ -125,11 +140,9 @@ class Parser {
       return parse_primary();
     }
     enter_nesting();
-    auto expr = make_unique<Expr>();
-    expr->kind_ = ExprKind::kNot;
-    expr->left_ = parse_not();
+    unique_ptr<Expr> operand = parse_not();
     leave_nesting();
-    return expr;
+    return make_not(std::move(operand));
   }
 
   // primary := '(' or_expr ')' | comparison
@@ -160,10 +173,7 @@ class Parser {
     }
     comparison.right_ = parse_value();
     check_types(comparison);
-    auto expr = make_unique<Expr>();
-    expr->kind_ = ExprKind::kComparison;
-    expr->comparison_ = std::move(comparison);
-    return expr;
+    return make_comparison(std::move(comparison));
   }
 
   // compare_op := '==' | '!=' | '<' | '<=' | '>' | '>='
