@@ -92,3 +92,22 @@ TEST_CASE("a string compared with a number is read as a number too") {
   CHECK_FALSE(matches(R"("twelve" > 5)", "any line"));
   CHECK(matches("5 < 12", "any line"));
 }
+
+TEST_CASE("PUSH_LINE pushes the whole line, spaces and all") {
+  CHECK(matches(R"(line == " a  b")", " a  b"));
+  CHECK(matches(R"(line == "")", ""));
+}
+
+TEST_CASE("CONTAINS is a plain substring search") {
+  CHECK(matches(R"(line contains "timeout")", "12:00 read timeout after 30s"));
+  CHECK_FALSE(matches(R"(line contains "timeout")", "12:00 time out"));
+  CHECK(matches(R"(line contains "a.c")", "xa.cx"));
+  CHECK_FALSE(matches(R"(line contains "a.c")", "xabcx"));
+  CHECK(matches(R"($2 contains "err")", "x stderr y"));
+  CHECK(matches(R"("abc" contains "b")", "any line"));
+  CHECK(matches(R"(line contains "")", ""));
+}
+
+TEST_CASE("CONTAINS on a field past the end of the line is false") {
+  CHECK_FALSE(matches(R"($3 contains "")", "a b"));
+}

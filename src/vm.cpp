@@ -119,6 +119,13 @@ bool holds(OpCode op, partial_ordering order) {
   }
 }
 
+bool contains(const StackValue& text, const StackValue& part) {
+  if (text.type_ == StackType::kMissing) {
+    return false;
+  }
+  return text.text_.find(part.text_) != string_view::npos;
+}
+
 StackValue boolean(bool truth) { return {StackType::kBool, {}, 0, truth}; }
 
 StackValue convert_constant(const Constant& constant) {
@@ -150,6 +157,9 @@ bool Vm::run_on_line(string_view line) {
       case OpCode::kPushField:
         push(find_field(line, instruction.operand_));
         break;
+      case OpCode::kPushLine:
+        push({StackType::kText, line});
+        break;
       case OpCode::kPushConst:
         push(constants_[instruction.operand_]);
         break;
@@ -162,6 +172,12 @@ bool Vm::run_on_line(string_view line) {
         const StackValue right = pop();
         const StackValue left = pop();
         push(boolean(holds(instruction.op_, compare(left, right))));
+        break;
+      }
+      case OpCode::kContains: {
+        const StackValue part = pop();
+        const StackValue text = pop();
+        push(boolean(contains(text, part)));
         break;
       }
       case OpCode::kReturn:
