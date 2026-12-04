@@ -1,8 +1,11 @@
 #include "parser.h"
 
+#include <charconv>
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -23,6 +26,20 @@ unique_ptr<Expr> join(ExprKind kind, unique_ptr<Expr> left, unique_ptr<Expr> rig
   expr->left_ = std::move(left);
   expr->right_ = std::move(right);
   return expr;
+}
+
+// A field token is '$' and digits. Field numbers start at 1 and must fit in an int.
+int field_number(const Token& token) {
+  const string_view digits = string_view(token.text_).substr(1);
+  int number = 0;
+  const from_chars_result result = from_chars(digits.data(), digits.data() + digits.size(), number);
+  if (result.ec != errc{}) {
+    throw QueryError{"field " + token.text_ + " is too large", token.column_};
+  }
+  if (number == 0) {
+    throw QueryError{"there is no field $0", token.column_};
+  }
+  return number;
 }
 
 // How a token is shown in an error message: as it was written, in single quotes.
@@ -149,7 +166,7 @@ class Parser {
     switch (token.kind_) {
       case TokenKind::kField:
         advance();
-        return {ValueKind::kField, stoi(token.text_.substr(1)), "", token.column_};
+        return {ValueKind::kField, field_number(token), "", token.column_};
       case TokenKind::kLine:
         advance();
         return {ValueKind::kLine, 0, "", token.column_};
