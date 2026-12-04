@@ -39,6 +39,7 @@ add_executable(logsift_tests
   tests/disassembler_test.cpp
   tests/fields_test.cpp
   tests/vm_test.cpp
+  tests/aggregate_test.cpp
   tests/scanner_test.cpp
 )
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)

@@ -13,7 +13,7 @@ ScanResult scan(string_view text, const Program& program) {
   Vm vm(program);
   ScanResult result;
   if (program.aggregation_.has_value()) {
-    result.aggregator_.emplace();
+    result.aggregator_.emplace(*program.aggregation_);
   }
   size_t start = 0;
   // The last line counts even when the file doesn't end in a newline.
