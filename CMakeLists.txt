@@ -15,9 +15,17 @@ enable_testing()
 add_library(doctest INTERFACE)
 target_include_directories(doctest SYSTEM INTERFACE third_party/doctest)
 
+# Each stage of the query pipeline, in the order the data flows.
+add_library(logsift_core
+  src/lexer.cpp
+)
+target_include_directories(logsift_core PUBLIC src)
+
 add_executable(logsift_tests
   tests/doctest_main.cpp
-  tests/smoke_test.cpp
+  tests/golden.cpp
+  tests/lexer_test.cpp
 )
-target_link_libraries(logsift_tests PRIVATE doctest)
-add_test(NAME logsift_tests COMMAND logsift_tests)
+target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
+# Golden files are found by paths relative to the repo root.
+add_test(NAME logsift_tests COMMAND logsift_tests WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
