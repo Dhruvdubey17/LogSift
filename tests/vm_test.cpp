@@ -65,3 +65,30 @@ TEST_CASE("a field past the end of the line makes every comparison false") {
   CHECK_FALSE(matches(R"($3 >= "a")", "a b"));
   CHECK_FALSE(matches(R"($1 == "")", ""));
 }
+
+TEST_CASE("a field compared with a number is read as a number") {
+  CHECK(matches("$2 >= 500", "GET 512"));
+  CHECK(matches("$2 >= 500", "GET 500"));
+  CHECK_FALSE(matches("$2 >= 500", "GET 499"));
+  // As text, "1000" sorts before "500"; as numbers it's larger.
+  CHECK(matches("$2 > 500", "GET 1000"));
+  CHECK(matches("$2 == 500", "GET 500.0"));
+  CHECK(matches("$2 < -2.5", "GET -3"));
+  CHECK(matches("$2 > 0.25", "GET 0.5"));
+}
+
+TEST_CASE("a field that isn't written like a number makes the comparison false") {
+  for (const string_view field : {"500ms", "abc", "-", "1e3", "nan", "inf", "+5", ".5", "5."}) {
+    INFO("field: ", field);
+    const string line = "GET " + string(field);
+    CHECK_FALSE(matches("$2 == 500", line));
+    CHECK_FALSE(matches("$2 != 500", line));
+    CHECK_FALSE(matches("$2 < 500", line));
+  }
+}
+
+TEST_CASE("a string compared with a number is read as a number too") {
+  CHECK(matches(R"("12" > 5)", "any line"));
+  CHECK_FALSE(matches(R"("twelve" > 5)", "any line"));
+  CHECK(matches("5 < 12", "any line"));
+}

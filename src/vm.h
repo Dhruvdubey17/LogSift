@@ -8,12 +8,13 @@
 
 #include "program.h"
 
-enum class StackType { kMissing, kText, kBool };
+enum class StackType { kMissing, kText, kNumber, kBool };
 
 // One value on the VM's stack. Text points into the line or into the Program's constants.
 struct StackValue {
   StackType type_ = StackType::kMissing;
   std::string_view text_;  // kText
+  double number_ = 0;      // kNumber
   bool truth_ = false;     // kBool
 };
 
