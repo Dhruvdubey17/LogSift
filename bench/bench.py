@@ -7,13 +7,16 @@ and stops if they don't print the same answer. Then LogSift answers each questio
 log at 1, 2, 4 and 8 threads.
 
 Every command runs with LC_ALL=C, grep's fastest setting, and its output is piped to hyperfine and
-thrown away, so each tool writes its whole answer. The warmup runs leave the log in the file cache.
+thrown away, so each tool writes its whole answer. After each pair it records how much of the log
+is in the page cache, since a log too large for memory is read from disk on every run.
 
 usage: bench/bench.py --build build-bench --name 2026-12-04-apple-m3 build-bench/logs/1G.log ...
 """
 
 import argparse
+import ctypes
 import json
+import mmap
 import os
 import shlex
 import subprocess
@@ -101,6 +104,26 @@ def time_commands(named_commands):
     return timed
 
 
+def cached_share(log):
+    """The share of the log's pages that are in the page cache now, from mincore(2)."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mmap.restype = ctypes.c_void_p
+    libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int,
+                          ctypes.c_int, ctypes.c_long]
+    libc.mincore.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p]
+    libc.munmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t]
+    size = log.stat().st_size
+    pages = -(-size // mmap.PAGESIZE)
+    with open(log, "rb") as file:
+        address = libc.mmap(None, size, mmap.PROT_READ, mmap.MAP_SHARED, file.fileno(), 0)
+    if address == ctypes.c_void_p(-1).value:
+        raise OSError(ctypes.get_errno(), f"can't map {log}")
+    status = ctypes.create_string_buffer(pages)
+    libc.mincore(address, size, status)
+    libc.munmap(address, size)
+    return sum(byte & 1 for byte in status.raw) / pages
+
+
 # shortcut: reads the machine with macOS's sysctl and sw_vers; read /proc to run it on Linux.
 def machine():
     def sysctl(name):
@@ -152,20 +175,24 @@ def markdown(results):
         f"with {results['build']['compiler']} ({results['build']['build_type']}) at commit "
         f"{results['git']['commit'][:7]}. {results['tools']['grep']}; {results['tools']['awk']}.",
         "",
-        f"Each time is the median of {RUNS} runs after {WARMUP} warmup runs, with the log in the "
-        "file cache, `LC_ALL=C`, and the output piped and thrown away. LogSift uses one thread "
-        "per hardware thread.",
+        f"Each time is the median of {RUNS} runs after {WARMUP} warmup runs, with `LC_ALL=C` and "
+        "the output piped and thrown away. LogSift uses one thread per hardware thread. "
+        "\"In cache\" is the share of the log in the page cache just after its runs; the rest "
+        "is read from the SSD on every run.",
         "",
-        "| Log | Question | grep and awk | LogSift | Speedup |",
-        "|---|---|---|---|---|",
+        "| Log | Question | grep and awk | LogSift | Speedup | In cache |",
+        "|---|---|---|---|---|---|",
     ]
     for pair in results["comparisons"]:
         baseline, ours = pair["results"]
         lines.append(f"| {size_text(pair['log_bytes'])} | {pair['question']} | "
                      f"{seconds(baseline['median_s'])} | {seconds(ours['median_s'])} | "
-                     f"{baseline['median_s'] / ours['median_s']:.1f}x |")
+                     f"{baseline['median_s'] / ours['median_s']:.1f}x | "
+                     f"{pair['cached_share_after_runs']:.0%} |")
     scaling = results["scaling"]
-    lines += ["", f"LogSift on the {size_text(scaling[0]['log_bytes'])} log by thread count:", "",
+    lines += ["", f"LogSift on the {size_text(scaling[0]['log_bytes'])} log by thread count, "
+              f"{min(s['cached_share_after_runs'] for s in scaling):.0%} or more of it in cache:",
+              "",
               "| Threads | " + " | ".join(s["question"] for s in scaling) + " |",
               "|---|" + "---|" * len(scaling)]
     for row, threads in enumerate(THREAD_COUNTS):
@@ -195,6 +222,7 @@ def main():
                 "results": time_commands({
                     "grep and awk": command(question, "baseline", logsift, log),
                     "logsift": command(question, "logsift", logsift, log)}),
+                "cached_share_after_runs": cached_share(log),
             })
 
     largest = max(args.logs, key=lambda log: log.stat().st_size)
@@ -206,7 +234,8 @@ def main():
         for threads, result in zip(THREAD_COUNTS, timed):
             result["threads"] = threads
         results["scaling"].append({"log": largest.name, "log_bytes": largest.stat().st_size,
-                                   "question": question["name"], "results": timed})
+                                   "question": question["name"], "results": timed,
+                                   "cached_share_after_runs": cached_share(largest)})
 
     out = Path(__file__).parent / "results"
     out.mkdir(exist_ok=True)
