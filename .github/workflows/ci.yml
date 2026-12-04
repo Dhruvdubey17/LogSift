@@ -35,3 +35,15 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++
       - name: clang-tidy
         run: clang-tidy -p build $(git ls-files 'src/*.cpp' 'tests/*.cpp')
+
+  thread-sanitizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The runner's kernel randomizes addresses with more bits than ThreadSanitizer can handle.
+      - run: sudo sysctl vm.mmap_rnd_bits=28
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_FLAGS=-fsanitize=thread
+      - run: cmake --build build --parallel
+      - run: ctest --test-dir build --no-tests=error --output-on-failure
