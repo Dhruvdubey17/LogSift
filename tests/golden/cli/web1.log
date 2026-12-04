@@ -1,0 +1,3 @@
+2026-12-01 10:00:00 web1 INFO payments 120 charge ok
+2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db
+2026-12-01 10:00:02 web1 ERROR auth 80 bad token

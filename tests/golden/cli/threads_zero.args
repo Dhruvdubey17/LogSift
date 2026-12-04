@@ -1,0 +1,4 @@
+--threads
+0
+$4 == "ERROR"
+tests/golden/cli/web1.log

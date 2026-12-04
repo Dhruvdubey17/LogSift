@@ -1,0 +1,2 @@
+$6 >= and $4 == "ERROR"
+tests/golden/cli/no_such_file.log

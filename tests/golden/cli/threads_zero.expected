@@ -1,0 +1,4 @@
+stdout:
+stderr:
+error: --threads needs a whole number of at least 1
+exit: 2

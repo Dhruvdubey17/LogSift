@@ -1,0 +1,20 @@
+stdout:
+stderr:
+error: missing the query
+
+usage: logsift [--threads N] '<query>' <file>...
+       logsift --explain '<query>'
+
+Prints the lines in each file that match the query. A query that ends in '| count', 'sum',
+'min' or 'max' prints one result for all the files instead.
+
+options:
+  --threads N  number of worker threads (default: the number of hardware threads)
+  --explain    print the bytecode the query compiles to, and read no files
+  -h, --help   print this help
+  --           end of the options, so the query can start with '-'
+
+examples:
+  logsift '$4 == "ERROR" and $6 >= 500' app.log
+  logsift '$4 == "ERROR" | count by $5' app.log
+exit: 2

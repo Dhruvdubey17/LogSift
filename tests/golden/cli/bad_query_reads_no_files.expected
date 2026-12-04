@@ -1,0 +1,6 @@
+stdout:
+stderr:
+error: expected a value after '>=' at column 7
+$6 >= and $4 == "ERROR"
+      ^
+exit: 2

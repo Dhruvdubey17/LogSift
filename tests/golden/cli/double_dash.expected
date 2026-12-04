@@ -1,0 +1,4 @@
+stdout:
+2026-12-01 10:00:02 web1 ERROR auth 80 bad token
+stderr:
+exit: 0

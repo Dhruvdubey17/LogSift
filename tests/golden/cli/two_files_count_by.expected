@@ -1,0 +1,5 @@
+stdout:
+auth 1
+payments 2
+stderr:
+exit: 0

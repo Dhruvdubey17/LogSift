@@ -1,0 +1,5 @@
+stdout:
+auth 80
+payments 1212
+stderr:
+exit: 0

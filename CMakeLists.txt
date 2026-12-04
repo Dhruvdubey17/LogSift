@@ -37,6 +37,7 @@ add_library(logsift_core
   src/aggregate.cpp
   src/mapped_file.cpp
   src/scanner.cpp
+  src/cli.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
 # The scanner's worker threads are std::threads, which run on pthreads on Linux and macOS.
@@ -64,48 +65,13 @@ add_test(NAME logsift_tests COMMAND logsift_tests WORKING_DIRECTORY ${CMAKE_SOUR
 add_executable(logsift src/main.cpp)
 target_link_libraries(logsift PRIVATE logsift_core)
 
-# The binary itself, run the way a user runs it.
-add_test(NAME explain_prints_bytecode COMMAND logsift --explain [=[$4 == "ERROR"]=])
-set_tests_properties(explain_prints_bytecode PROPERTIES
-  PASS_REGULAR_EXPRESSION "0000  PUSH_FIELD 4\n0001  PUSH_CONST 0  ; \"ERROR\"\n0002  EQ")
-add_test(NAME explain_reports_a_bad_query COMMAND logsift --explain [=[$6 >= and $4 == "ERROR"]=])
-set_tests_properties(explain_reports_a_bad_query PROPERTIES
-  PASS_REGULAR_EXPRESSION "error: expected a value after '>=' at column 7")
-
-# Searching a file: the bytes come through MappedFile and the scan runs on worker threads.
-add_test(NAME run_prints_matching_lines
-  COMMAND logsift [=[$4 == "ERROR" and $6 >= 500]=] tests/golden/run/error_and_slow.log
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-set_tests_properties(run_prints_matching_lines PROPERTIES PASS_REGULAR_EXPRESSION
-  "^2026-12-01 10:00:01 web1 ERROR payments 512 timeout talking to db\n2026-12-01 10:00:04 web1 ERROR auth 1500 timeout reading token\n$")
-add_test(NAME run_with_threads
-  COMMAND logsift --threads 3 [=[$4 == "ERROR" | count by $5]=] tests/golden/run/count_by.log
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-set_tests_properties(run_with_threads PROPERTIES PASS_REGULAR_EXPRESSION
-  "^auth 1\npayments 2\nsearch 1\n$")
-add_test(NAME run_reports_a_missing_file
-  COMMAND logsift [=[line contains "x"]=] tests/golden/run/no_such_file.log
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-set_tests_properties(run_reports_a_missing_file PROPERTIES PASS_REGULAR_EXPRESSION
-  "error: can't open tests/golden/run/no_such_file.log: No such file or directory")
-add_test(NAME run_rejects_zero_threads
-  COMMAND logsift --threads 0 [=[line contains "x"]=] tests/golden/run/empty_log.log
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
-set_tests_properties(run_rejects_zero_threads PROPERTIES PASS_REGULAR_EXPRESSION
-  "error: --threads needs a whole number of at least 1")
-
-# A fuzz target is one file in tests/fuzz/, linked with libFuzzer or with the replay main.
-function(add_fuzz_target name)
-  add_executable(${name} tests/fuzz/${name}.cpp)
-  target_link_libraries(${name} PRIVATE logsift_core)
-  if(LOGSIFT_FUZZ)
-    target_link_options(${name} PRIVATE -fsanitize=fuzzer)
-  else()
-    target_sources(${name} PRIVATE tests/fuzz/replay_main.cpp)
-  endif()
-endfunction()
-add_fuzz_target(query_fuzzer)
-add_fuzz_target(log_fuzzer)
+# The binary run the way a user runs it: each tests/golden/cli/<name>.args is one CTest case.
+file(GLOB cli_goldens CONFIGURE_DEPENDS tests/golden/cli/*.args)
+foreach(args ${cli_goldens})
+  get_filename_component(name ${args} NAME_WE)
+  add_test(NAME cli_${name} COMMAND sh tests/cli_test.sh $<TARGET_FILE:logsift> ${name}
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+endforeach()
 
 # The fuzz targets replayed on saved inputs: every golden query must end in a Program or a
 # QueryError, and every golden log must scan the same at 1 and 3 threads.

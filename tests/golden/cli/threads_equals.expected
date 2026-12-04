@@ -1,0 +1,4 @@
+stdout:
+2026-12-01 10:00:00 web1 INFO payments 120 charge ok
+stderr:
+exit: 0

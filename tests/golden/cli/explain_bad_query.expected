@@ -1,0 +1,6 @@
+stdout:
+stderr:
+error: unknown character '=' at column 4
+$4 = "ERROR"
+   ^
+exit: 2

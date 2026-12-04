@@ -1,0 +1,3 @@
+$4 == "ERROR" | count by $5
+tests/golden/cli/web1.log
+tests/golden/cli/web2.log
