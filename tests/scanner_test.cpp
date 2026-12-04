@@ -2,8 +2,8 @@
 
 #include <doctest.h>
 
+#include <sstream>
 #include <string>
-#include <string_view>
 
 #include "compiler.h"
 #include "golden.h"
@@ -15,15 +15,11 @@ using namespace std;
 
 namespace {
 
-// What logsift prints for a filter: each matching line, ending in a newline.
 string run_query(const string& query, const string& log) {
   try {
-    string output;
-    for (const string_view line : find_matching_lines(log, compile(parse(tokenize(query))))) {
-      output += line;
-      output += '\n';
-    }
-    return output;
+    ostringstream output;
+    write_result(output, scan(log, compile(parse(tokenize(query)))));
+    return output.str();
   } catch (const QueryError& error) {
     return error_line(error);
   }

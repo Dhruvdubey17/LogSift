@@ -24,6 +24,7 @@ add_library(logsift_core
   src/disassembler.cpp
   src/fields.cpp
   src/vm.cpp
+  src/aggregate.cpp
   src/scanner.cpp
 )
 target_include_directories(logsift_core PUBLIC src)

@@ -1,17 +1,20 @@
 #include "scanner.h"
 
 #include <cstddef>
+#include <ostream>
 #include <string_view>
-#include <vector>
 
 #include "program.h"
 #include "vm.h"
 
 using namespace std;
 
-vector<string_view> find_matching_lines(string_view text, const Program& program) {
+ScanResult scan(string_view text, const Program& program) {
   Vm vm(program);
-  vector<string_view> matches;
+  ScanResult result;
+  if (program.aggregation_.has_value()) {
+    result.aggregator_.emplace();
+  }
   size_t start = 0;
   // The last line counts even when the file doesn't end in a newline.
   while (start < text.size()) {
@@ -21,9 +24,23 @@ vector<string_view> find_matching_lines(string_view text, const Program& program
     }
     const string_view line = text.substr(start, end - start);
     if (vm.run_on_line(line)) {
-      matches.push_back(line);
+      if (result.aggregator_.has_value()) {
+        result.aggregator_->add_line(line);
+      } else {
+        result.matches_.push_back(line);
+      }
     }
     start = end + 1;
   }
-  return matches;
+  return result;
+}
+
+void write_result(ostream& out, const ScanResult& result) {
+  if (result.aggregator_.has_value()) {
+    out << result.aggregator_->result();
+    return;
+  }
+  for (const string_view line : result.matches_) {
+    out << line << '\n';
+  }
 }
