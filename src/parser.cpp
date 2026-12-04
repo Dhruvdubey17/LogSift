@@ -13,6 +13,10 @@ using namespace std;
 
 namespace {
 
+// Each '(' and 'not' costs a few stack frames, so a limit stops a hostile query from overflowing
+// the stack. Real queries come nowhere near it.
+constexpr int kMaxNesting = 100;
+
 unique_ptr<Expr> join(ExprKind kind, unique_ptr<Expr> left, unique_ptr<Expr> right) {
   auto expr = make_unique<Expr>();
   expr->kind_ = kind;
@@ -54,13 +58,40 @@ class Parser {
     return expr;
   }
 
-  // and_expr := comparison ( 'and' comparison )*
+  // and_expr := not_expr ( 'and' not_expr )*
   unique_ptr<Expr> parse_and() {
-    unique_ptr<Expr> expr = parse_comparison();
+    unique_ptr<Expr> expr = parse_not();
     while (accept(TokenKind::kAnd)) {
-      unique_ptr<Expr> right = parse_comparison();
+      unique_ptr<Expr> right = parse_not();
       expr = join(ExprKind::kAnd, std::move(expr), std::move(right));
     }
+    return expr;
+  }
+
+  // not_expr := 'not' not_expr | primary
+  unique_ptr<Expr> parse_not() {
+    if (!accept(TokenKind::kNot)) {
+      return parse_primary();
+    }
+    enter_nesting();
+    auto expr = make_unique<Expr>();
+    expr->kind_ = ExprKind::kNot;
+    expr->left_ = parse_not();
+    leave_nesting();
+    return expr;
+  }
+
+  // primary := '(' or_expr ')' | comparison
+  unique_ptr<Expr> parse_primary() {
+    if (!accept(TokenKind::kLeftParen)) {
+      return parse_comparison();
+    }
+    enter_nesting();
+    unique_ptr<Expr> expr = parse_or();
+    if (!accept(TokenKind::kRightParen)) {
+      fail_expected("')'");
+    }
+    leave_nesting();
     return expr;
   }
 
@@ -149,6 +180,17 @@ class Parser {
     return true;
   }
 
+  // Called just after reading a '(' or a 'not'.
+  void enter_nesting() {
+    ++nesting_;
+    if (nesting_ > kMaxNesting) {
+      const string message = "nested more than " + to_string(kMaxNesting) + " levels deep";
+      throw QueryError{message, tokens_[next_ - 1].column_};
+    }
+  }
+
+  void leave_nesting() { --nesting_; }
+
   // The error points at the next token, and names the token before it when there is one.
   [[noreturn]] void fail_expected(const string& what) const {
     string message = "expected " + what;
@@ -160,6 +202,7 @@ class Parser {
 
   const vector<Token>& tokens_;
   size_t next_ = 0;  // index of the next token to read; the last token is always kEnd
+  int nesting_ = 0;  // how many '(' and 'not' enclose the current token
 };
 
 }  // namespace

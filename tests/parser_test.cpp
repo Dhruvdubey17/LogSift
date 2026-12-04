@@ -62,6 +62,8 @@ string dump_expr(const Expr& expr) {
       return "(and " + dump_expr(*expr.left_) + " " + dump_expr(*expr.right_) + ")";
     case ExprKind::kOr:
       return "(or " + dump_expr(*expr.left_) + " " + dump_expr(*expr.right_) + ")";
+    case ExprKind::kNot:
+      return "(not " + dump_expr(*expr.left_) + ")";
   }
   return "?";
 }
