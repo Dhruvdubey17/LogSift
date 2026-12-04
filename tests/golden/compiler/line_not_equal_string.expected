@@ -1,0 +1,5 @@
+0000  PUSH_LINE
+0001  PUSH_CONST 0  ; "x"
+0002  NE
+0003  RETURN
+max stack: 2

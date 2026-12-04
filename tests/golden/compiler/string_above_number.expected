@@ -1,0 +1,5 @@
+0000  PUSH_CONST 0  ; "a"
+0001  PUSH_CONST 1  ; -3.5
+0002  GT
+0003  RETURN
+max stack: 2

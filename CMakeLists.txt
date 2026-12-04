@@ -19,6 +19,7 @@ target_include_directories(doctest SYSTEM INTERFACE third_party/doctest)
 add_library(logsift_core
   src/lexer.cpp
   src/parser.cpp
+  src/compiler.cpp
   src/disassembler.cpp
 )
 target_include_directories(logsift_core PUBLIC src)
@@ -28,6 +29,7 @@ add_executable(logsift_tests
   tests/golden.cpp
   tests/lexer_test.cpp
   tests/parser_test.cpp
+  tests/compiler_test.cpp
   tests/disassembler_test.cpp
 )
 target_link_libraries(logsift_tests PRIVATE logsift_core doctest)
