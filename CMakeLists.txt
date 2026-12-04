@@ -9,6 +9,16 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 
+# The fuzz targets link with a small main that replays saved inputs, so any compiler can build
+# them. ON links them with libFuzzer instead, which needs a Clang that has it (Homebrew's LLVM, not
+# Apple Clang). Everything then gets fuzzer coverage, AddressSanitizer and UBSan, and UBSan stops
+# at its first error so the fuzzer sees it.
+option(LOGSIFT_FUZZ "Build the fuzz targets with libFuzzer" OFF)
+if(LOGSIFT_FUZZ)
+  add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 enable_testing()
 
 # doctest is one vendored header. SYSTEM keeps our warning flags off its code.
@@ -83,3 +93,15 @@ add_test(NAME run_rejects_zero_threads
   WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(run_rejects_zero_threads PROPERTIES PASS_REGULAR_EXPRESSION
   "error: --threads needs a whole number of at least 1")
+
+add_executable(query_fuzzer tests/fuzz/query_fuzzer.cpp)
+target_link_libraries(query_fuzzer PRIVATE logsift_core)
+if(LOGSIFT_FUZZ)
+  target_link_options(query_fuzzer PRIVATE -fsanitize=fuzzer)
+else()
+  target_sources(query_fuzzer PRIVATE tests/fuzz/replay_main.cpp)
+endif()
+
+# Fuzz targets, replayed on saved inputs: every golden query must end in a Program or a QueryError.
+file(GLOB golden_queries CONFIGURE_DEPENDS tests/golden/*/*.query)
+add_test(NAME query_fuzzer_replays_golden_queries COMMAND query_fuzzer ${golden_queries})
