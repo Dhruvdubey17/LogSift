@@ -113,3 +113,13 @@ file(GLOB golden_queries CONFIGURE_DEPENDS tests/golden/*/*.query)
 add_test(NAME query_fuzzer_replays_golden_queries COMMAND query_fuzzer ${golden_queries})
 file(GLOB golden_logs CONFIGURE_DEPENDS tests/golden/run/*.log)
 add_test(NAME log_fuzzer_replays_golden_logs COMMAND log_fuzzer ${golden_logs})
+
+# Every input that once crashed a fuzz target is replayed on every build. The folder names the
+# target.
+foreach(target query log)
+  file(GLOB inputs CONFIGURE_DEPENDS tests/fuzz_regressions/${target}/*)
+  foreach(input ${inputs})
+    get_filename_component(name ${input} NAME)
+    add_test(NAME fuzz_regression_${target}_${name} COMMAND ${target}_fuzzer ${input})
+  endforeach()
+endforeach()

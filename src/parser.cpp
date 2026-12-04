@@ -20,6 +20,10 @@ namespace {
 // the stack. Real queries come nowhere near it.
 constexpr int kMaxNesting = 100;
 
+// Each comparison in an `and` or `or` chain puts the tree one level deeper, and the compiler and
+// the tree's destructor walk it recursively. A chain of 80,000 comparisons overflowed the stack.
+constexpr int kMaxComparisons = 1000;
+
 unique_ptr<Expr> make_comparison(Comparison comparison) {
   auto expr = make_unique<Expr>();
   expr->kind_ = ExprKind::kComparison;
@@ -161,6 +165,7 @@ class Parser {
 
   // comparison := value ( compare_op value | 'contains' STRING )
   unique_ptr<Expr> parse_comparison() {
+    count_comparison();
     Comparison comparison;
     comparison.left_ = parse_value();
     if (accept(TokenKind::kContains)) {
@@ -299,6 +304,14 @@ class Parser {
 
   void leave_nesting() { --nesting_; }
 
+  // Called at the first token of each comparison.
+  void count_comparison() {
+    ++comparisons_;
+    if (comparisons_ > kMaxComparisons) {
+      throw QueryError{"more than " + to_string(kMaxComparisons) + " comparisons", peek().column_};
+    }
+  }
+
   // The error points at the next token, and names the token before it when there is one.
   [[noreturn]] void fail_expected(const string& what) const {
     string message = "expected " + what;
@@ -309,8 +322,9 @@ class Parser {
   }
 
   const vector<Token>& tokens_;
-  size_t next_ = 0;  // index of the next token to read; the last token is always kEnd
-  int nesting_ = 0;  // how many '(' and 'not' enclose the current token
+  size_t next_ = 0;      // index of the next token to read; the last token is always kEnd
+  int nesting_ = 0;      // how many '(' and 'not' enclose the current token
+  int comparisons_ = 0;  // how many comparisons have been read so far
 };
 
 }  // namespace

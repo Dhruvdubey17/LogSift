@@ -112,3 +112,16 @@ string run_parser(const string& query) {
 }  // namespace
 
 TEST_CASE("parser golden files") { check_golden_queries("parser", run_parser); }
+
+// Each comparison in an `and` or `or` chain makes the tree one level deeper, and a chain of 80,000
+// overflowed the compiler's stack (tests/fuzz_regressions/query/).
+TEST_CASE("a query may have 1000 comparisons but not more") {
+  string query = "$1 == 1";
+  for (int i = 1; i < 1000; ++i) {
+    query += " or $1 == 1";
+  }
+  CHECK_NOTHROW(parse(tokenize(query)));
+  query += " and $2 == 2";
+  const int column = static_cast<int>(query.rfind('$')) + 1;
+  CHECK(run_parser(query) == error_line({"more than 1000 comparisons", column}));
+}
