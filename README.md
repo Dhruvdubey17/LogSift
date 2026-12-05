@@ -158,6 +158,10 @@ CI runs on every push: builds and tests with GCC and Clang on Linux and macOS, c
 - It isn't tested on files that change while being read.
 - A query can have at most 1000 comparisons and 100 levels of nesting.
 
+## Slides
+
+[`docs/LogSift.pptx`](docs/LogSift.pptx) is a 10-slide talk on the design, with speaker notes. It goes through the bytecode, the memory map, the fixed chunks and the in-order printing, and what each one does for speed, using the numbers above. It's set in Host Grotesk and Atkinson Hyperlegible Mono; without those fonts installed, PowerPoint falls back to its defaults.
+
 ## License
 
 MIT. See `LICENSE`.
