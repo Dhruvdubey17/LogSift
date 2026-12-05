@@ -4,6 +4,8 @@ Search and summarize multi-gigabyte log files with one query, faster than chaini
 
 [![CI](https://github.com/Dhruvdubey17/LogSift/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhruvdubey17/LogSift/actions/workflows/ci.yml)
 
+For a quick tour of the design, see [the slides](https://docs.google.com/presentation/d/1S16uNt8HyGPEP639zYweSxttN91Jm4PF9tZV7-Pach8/edit?usp=sharing).
+
 <!-- DEMO GIF: put docs/demo.gif here (recorded by hand), as ![LogSift demo](docs/demo.gif) -->
 
 ```
@@ -157,10 +159,6 @@ CI runs on every push: builds and tests with GCC and Clang on Linux and macOS, c
 - Linux and macOS only, because it uses `mmap`. The benchmarks so far ran on one Mac.
 - It isn't tested on files that change while being read.
 - A query can have at most 1000 comparisons and 100 levels of nesting.
-
-## Slides
-
-For a quick tour of the design, see [`docs/LogSift.pptx`](docs/LogSift.pptx).
 
 ## License
 
